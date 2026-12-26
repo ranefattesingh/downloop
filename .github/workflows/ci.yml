@@ -44,10 +44,16 @@ jobs:
         with: { go-version-file: go.mod }
       - run: CGO_ENABLED=0 go build -tags "production server" -o "$RUNNER_TEMP/downloop-server" ./cmd/downloop
       - name: Interface and extension in Firefox
-        env: { DOWNLOOP_SERVER_BIN: "${{ runner.temp }}/downloop-server" }
+        env: { DOWNLOOP_SERVER_BIN: "${{ runner.temp }}/downloop-server", BROWSER: firefox }
         run: |
           python3 e2e/extension.py & ext=$!
           python3 e2e/ui.py shots
+          wait $ext
+      - name: Interface and extension in Chrome
+        env: { DOWNLOOP_SERVER_BIN: "${{ runner.temp }}/downloop-server", BROWSER: chrome }
+        run: |
+          python3 e2e/extension.py & ext=$!
+          python3 e2e/ui.py shots/chrome
           wait $ext
       - name: Real window on Ubuntu and Fedora
         run: e2e/native/run.sh shots

@@ -20,7 +20,8 @@ Parts that do not depend on each other can run at the same time.
 One engine test: `go test -race -tags "nosqlite purego_utp" -run TestRefreshKeepsProgress ./internal/engine`.
 
 - `TestVideo` is skipped without yt-dlp and ffmpeg. Say so when it was.
-- The browser tests need Firefox. They use a temporary profile and never touch the user's own.
+- The browser tests need Firefox or Chrome. `BROWSER=firefox`, `BROWSER=chrome` or a path to Chrome picks one; without it
+  Firefox goes first. After changing `extension/`, run `extension.py` in both. They use a temporary profile and never touch the user's own.
 - To save time, build once and share it:
   `CGO_ENABLED=0 go build -tags "production server" -o /tmp/downloop-server ./cmd/downloop`, then set `DOWNLOOP_SERVER_BIN`.
 - A test that fails now and then is a fault to look into, not to run again until it passes.

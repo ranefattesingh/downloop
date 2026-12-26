@@ -1,7 +1,7 @@
-"""Drives the interface in Firefox. Usage: python3 e2e/ui.py [folder for screenshots]"""
+"""Drives the interface in Firefox or Chrome. Usage: python3 e2e/ui.py [folder for screenshots]"""
 import json, sys, tempfile, time
 from pathlib import Path
-from common import App, Firefox, SHA, Site, stop, until
+from common import App, SHA, Site, browser, stop, until
 import hashlib
 
 shots = Path(sys.argv[1]) if len(sys.argv) > 1 else None
@@ -11,12 +11,12 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     app = ff = None
     try:
         app = App(tmp, theme="light", clipboard=True)
-        ff = Firefox(tmp)
-        ff("SetWindowRect", {"width": 1120, "height": 785})
+        ff = browser(tmp)
+        ff.size(1120, 700)
 
         def shot(name):
             if shots:
-                shots.mkdir(exist_ok=True)
+                shots.mkdir(parents=True, exist_ok=True)
                 ff.shot(shots / f"{name}.png")
         has = lambda s: s in ff.js("return document.body.innerText")
         def button(label, root="document"):
@@ -52,9 +52,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         print("add, checksum, pause, error and queue: ok")
 
         spot = ff.js("const r = [...document.querySelectorAll('.row')].find(r => r.innerText.includes('distro')).getBoundingClientRect(); return [Math.round(r.x + 200), Math.round(r.y + 20)]")
-        def press(button, x, y, hold=0):
-            ff("PerformActions", {"actions": [{"type": "pointer", "id": "mouse", "parameters": {"pointerType": "mouse"}, "actions": [
-                {"type": "pointerMove", "x": x, "y": y}, {"type": "pointerDown", "button": button}, {"type": "pause", "duration": hold}, {"type": "pointerUp", "button": button}]}]})
+        press = ff.mouse
         menu = lambda: ff.js("return document.getElementById('menu').matches(':popover-open')")
         press(2, *spot, 300)
         time.sleep(1.5)  # the list is drawn again meanwhile
@@ -63,7 +61,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         press(0, spot[0] - 150, spot[1])
         until(lambda: not menu(), "a click elsewhere closes the menu")
         press(2, *spot)
-        ff("PerformActions", {"actions": [{"type": "key", "id": "keys", "actions": [{"type": "keyDown", "value": "\ue00c"}, {"type": "keyUp", "value": "\ue00c"}]}]})
+        ff.escape()
         until(lambda: not menu(), "Escape closes the menu")
         press(2, *spot)
         press(0, *ff.js("const r = [...document.querySelectorAll('#menu button')].find(b => b.textContent === 'Pause').getBoundingClientRect(); return [Math.round(r.x + 20), Math.round(r.y + 10)]"))
@@ -144,17 +142,17 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         button("Queues")
         field("Name", "Evening")
         shot("queues")
-        button("Save", dlg)
+        button("Save", dlg); closed()  # the list may show the new name before the dialog is gone
         until(lambda: ff.js("return document.getElementById('side').innerText.includes('Evening')"), "queues are renamed")
         button("Limit speed")
-        until(lambda: ff.js(f"return !!{dlg}"), "settings open")
+        until(lambda: title() == "Settings", "settings open")
         field("Speed limit when on, KB/s", "500")
         shot("settings")
         for tab in ("Folders", "Torrents", "Browser", "General"):
             button(tab, dlg)
             shot(tab.lower())
         field("Appearance", "dark")
-        button("Save", dlg)
+        button("Save", dlg); closed()
         until(lambda: ff.js("return document.documentElement.dataset.theme === 'dark'"), "the theme changes")
         button("Limit speed")
         until(lambda: has("limited to 500 KB/s"), "the limit is on")

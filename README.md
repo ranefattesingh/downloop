@@ -46,14 +46,21 @@ macOS delete it from Applications. Then load the browser extension again from th
 
 ## Browser extension
 
-1. In Downloop open **Settings > Browser** and copy the pairing code. The extension folder is shown there too.
+The extension is not in the browser stores; you load it by hand. One package works in every browser below. There is no
+version for Safari.
+
+1. In Downloop open **Settings > Browser** and copy the pairing code. The extension folder is shown there too. Or
+   download `…-browser-extension.zip` from the **Releases** page and unpack it to a folder you will keep.
 2. Load the extension:
-   - **Chrome, Edge, Brave, Chromium** (121 or newer): open `chrome://extensions`, turn on Developer mode, choose
-     **Load unpacked** and pick the folder.
+   - **Chrome, Edge, Brave, Chromium** (121 or newer): open `chrome://extensions` (`edge://extensions` in Edge,
+     `brave://extensions` in Brave), turn on **Developer mode**, choose **Load unpacked** and pick the folder. It stays
+     installed as long as the folder stays where it is.
    - **Firefox** (128 or newer): open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and
-     pick `manifest.json`. Firefox removes it when it closes, unless Mozilla has signed it (free, "unlisted", at
-     addons.mozilla.org).
-3. Paste the pairing code in the page that opens.
+     pick `manifest.json` in the folder. Firefox removes it when it closes, so load it again after each start.
+3. Paste the pairing code in the page that opens and save.
+
+After an update of Downloop, start it once and press the reload button of the extension on the extensions page. If you
+use the zip, unpack the new one over the old folder first.
 
 Downloads you start in the browser then go to Downloop. Videos get a small **Download video** button, with **Whole
 playlist** next to it on YouTube playlists; the extension's popup can switch it off, everywhere or for one site.
