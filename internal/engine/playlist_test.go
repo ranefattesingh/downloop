@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -117,5 +118,26 @@ func TestPlaylistWithRealTool(t *testing.T) {
 	}
 	if _, err := r.m.Network().Playlist(t.Context(), srv.URL+"/a.mp4", ""); err == nil {
 		t.Error("a single video is not a playlist")
+	}
+}
+
+// Sites add dubbed sound, sometimes at a higher rate than the original.
+func TestOriginalSound(t *testing.T) {
+	var info ytInfo
+	if err := json.Unmarshal([]byte(`{"title":"x","duration":10,"formats":[
+		{"format_id":"18","ext":"mp4","height":360,"vcodec":"h264","acodec":"aac","tbr":900,"language":"ar","language_preference":-1},
+		{"format_id":"134","ext":"mp4","height":360,"vcodec":"h264","acodec":"none","tbr":300,"language_preference":null},
+		{"format_id":"137","ext":"mp4","height":1080,"vcodec":"h264","acodec":"none","tbr":4000},
+		{"format_id":"251-17","ext":"webm","vcodec":"none","acodec":"opus","abr":131.5,"language":"ta","language_preference":-1},
+		{"format_id":"140-drc","ext":"m4a","vcodec":"none","acodec":"aac","abr":129.5,"language":"en","language_preference":10},
+		{"format_id":"140-19","ext":"m4a","vcodec":"none","acodec":"aac","abr":129.4,"language":"en","language_preference":10}]}`), &info); err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, f := range info.list().Formats {
+		ids = append(ids, f.ID)
+	}
+	if got := strings.Join(ids, " "); got != "137+140-19 134+140-19 140-19 140-drc" {
+		t.Error(got)
 	}
 }

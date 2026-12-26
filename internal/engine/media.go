@@ -3,12 +3,14 @@ package engine
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -45,6 +47,7 @@ type ytFormat struct {
 	ABR    float64 `json:"abr"`
 	Size   float64 `json:"filesize"`
 	Approx float64 `json:"filesize_approx"`
+	Lang   float64 `json:"language_preference"` // highest for the original sound, lower for dubbed
 }
 
 type ytInfo struct {
@@ -146,7 +149,19 @@ func (info *ytInfo) list() *MediaInfo {
 			video = append(video, f)
 		}
 	}
-	sort.SliceStable(audio, func(i, j int) bool { return rate(audio[i]) > rate(audio[j]) })
+	if len(audio) > 0 { // keep to the original language: a dubbed track may have the higher rate
+		best := slices.MaxFunc(audio, func(a, b ytFormat) int { return cmp.Compare(a.Lang, b.Lang) }).Lang
+		dubbed := func(f ytFormat) bool { return f.ACodec != "none" && f.Lang < best }
+		audio = slices.DeleteFunc(audio, dubbed)
+		video = slices.DeleteFunc(video, func(f ytFormat) bool { return f.Lang < 0 && dubbed(f) }) // 0: the site does not say
+	}
+	flat := func(f ytFormat) bool { return strings.HasSuffix(f.ID, "-drc") } // loudness evened out
+	sort.SliceStable(audio, func(i, j int) bool {
+		if flat(audio[i]) != flat(audio[j]) {
+			return flat(audio[j])
+		}
+		return rate(audio[i]) > rate(audio[j])
+	})
 	sort.SliceStable(video, func(i, j int) bool {
 		if video[i].Height != video[j].Height {
 			return video[i].Height > video[j].Height
