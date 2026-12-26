@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sluice-dm"
+description = "Segmented, resumable download manager with queues, a scheduler and browser capture"
+readme = "sluice/README.md"
+requires-python = ">=3.11"
+dependencies = ["PySide6-Essentials>=6.6"]
+dynamic = ["version"]
+
+[project.scripts]
+sluice = "sluice.__main__:main"
+
+[tool.setuptools]
+packages = ["sluice", "sluice.engine", "sluice.ui"]
+
+[tool.setuptools.package-data]
+"sluice.ui" = ["assets/*.svg"]
+
+[tool.setuptools.dynamic]
+version = { attr = "sluice.__version__" }

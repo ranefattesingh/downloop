@@ -1,0 +1,66 @@
+# Push a tag such as v1.2.3 to publish a release with installers for every system.
+# Run it by hand to get the same installers as downloads of the run, without a release.
+name: Installers
+on:
+  push: { tags: ["v[0-9]+.[0-9]+.[0-9]+*"] }
+  workflow_dispatch:
+    inputs:
+      version: { description: "Version, such as 1.2.3", required: true, default: "0.0.0" }
+permissions: { contents: read }
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - { target: linux, os: ubuntu-latest }
+          - { target: windows, os: windows-latest }
+          - { target: darwin, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults: { run: { working-directory: go, shell: bash } }
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go/go.mod, cache-dependency-path: go/go.sum }
+      - name: Get NSIS and the WebView2 setup
+        if: matrix.target == 'windows'
+        run: |
+          choco install nsis -y --no-progress
+          echo "C:\\Program Files (x86)\\NSIS" >> "$GITHUB_PATH"
+          curl -fsSL -o "$RUNNER_TEMP/webview2.exe" "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+          echo "WEBVIEW=$RUNNER_TEMP/webview2.exe" >> "$GITHUB_ENV"
+      - run: scripts/package.sh "${{ matrix.target }}" "$VERSION"
+      - name: Install it and run it
+        run: |
+          v=${VERSION#v}
+          case ${{ matrix.target }} in
+            linux) sudo apt-get update -qq; sudo apt-get install -y ./dist/fidm-$v-linux-amd64.deb; fidm -version | grep "$v" ;;
+            windows) "./dist/fidm-$v-windows-amd64-setup.exe" //S; "$LOCALAPPDATA/Programs/FIDM/fidm.exe" -version | grep "$v" ;;
+            darwin) hdiutil attach -quiet dist/*.dmg; /Volumes/FIDM/FIDM.app/Contents/MacOS/fidm -version | grep "$v" ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with: { name: "fidm-${{ matrix.target }}", path: go/dist, if-no-files-found: error }
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: files, merge-multiple: true }
+      - name: Publish
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
+        run: |
+          (cd go/extension && zip -qr "../../files/fidm-${TAG#v}-browser-extension.zip" . -x embed.go)
+          (cd files && sha256sum * > SHA256SUMS)
+          pre=(); [[ $TAG == *-* ]] && pre=(--prerelease)
+          gh release create "$TAG" files/* --title "FIDM ${TAG#v}" --generate-notes "${pre[@]}"

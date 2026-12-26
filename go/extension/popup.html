@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>FIDM</title>
+<link rel="stylesheet" href="style.css">
+<body class="popup">
+  <h1>FIDM</h1>
+  <p id="state" class="muted" role="status">Connecting…</p>
+  <div id="media" hidden><strong>Playing on this page</strong><ul id="list"></ul></div>
+  <button id="page" class="primary">Find video on this page</button>
+  <button id="all">Download all links…</button>
+  <label class="row"><input type="checkbox" id="catch"> Catch downloads</label>
+  <label class="row"><input type="checkbox" id="site"> <span>Not on <span id="host"></span></span></label>
+  <button id="options">Pairing and options</button>
+  <script src="popup.js"></script>
+</body>
+</html>

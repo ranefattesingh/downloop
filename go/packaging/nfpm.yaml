@@ -1,0 +1,17 @@
+name: fidm
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: net
+maintainer: FIDM project <noreply@github.com>
+description: Free Internet Download Manager. Fast, resumable downloads with queues and a scheduler.
+contents:
+  - { src: "dist/fidm-linux-${ARCH}", dst: /usr/bin/fidm, expand: true, file_info: { mode: 0755 } }
+  - { src: packaging/fidm.desktop, dst: /usr/share/applications/fidm.desktop }
+  - { src: cmd/fidm/icon.png, dst: /usr/share/icons/hicolor/256x256/apps/fidm.png }
+recommends: [yt-dlp]
+overrides:
+  deb:
+    depends: [libwebkitgtk-6.0-4, ca-certificates]
+  rpm:
+    depends: ["libwebkitgtk-6.0.so.4()(64bit)", ca-certificates]

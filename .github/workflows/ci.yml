@@ -1,0 +1,49 @@
+name: Tests
+on:
+  push: { branches: ["**"] }
+  pull_request:
+  workflow_call:
+permissions: { contents: read }
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults: { run: { working-directory: go, shell: bash } }
+
+jobs:
+  engine:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go/go.mod, cache-dependency-path: go/go.sum }
+      - run: go vet ./internal/... && CGO_ENABLED=0 go vet -tags "production purego" ./cmd/...
+      - run: go test -race -timeout 5m ./internal/...
+      - name: Build and start the program
+        run: |
+          exe=$(scripts/build.sh "$(go env GOOS)" "$(go env GOARCH)" 0.0.0)
+          "$exe" -version | grep 0.0.0
+          "$exe" -get -d "$RUNNER_TEMP" https://raw.githubusercontent.com/golang/go/master/LICENSE | tee /dev/stderr | grep LICENSE
+
+  interface:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go/go.mod, cache-dependency-path: go/go.sum }
+      - run: CGO_ENABLED=0 go build -tags "production server" -o "$RUNNER_TEMP/fidm-server" ./cmd/fidm
+      - name: Interface and extension in Firefox
+        env: { FIDM_SERVER_BIN: "${{ runner.temp }}/fidm-server" }
+        run: |
+          python3 e2e/extension.py & ext=$!
+          python3 e2e/ui.py shots
+          wait $ext
+      - name: Real window on Ubuntu and Fedora
+        run: e2e/native/run.sh shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots, path: go/shots, if-no-files-found: ignore }
