@@ -34,6 +34,7 @@ type Payload struct {
 	Agent    string   `json:"user_agent"`
 	Filename string   `json:"filename"`
 	Playlist bool     `json:"playlist"` // for "media": the whole list, not one video
+	Streams  []string `json:"streams"`  // for "media": what the page played, best first
 }
 
 func Token(home string) (string, error) {

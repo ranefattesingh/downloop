@@ -3,6 +3,8 @@ const api = globalThis.browser ?? chrome;
 const DEFAULTS = { token: "", port: 47615, catch: true, skipSites: [] };
 const posted = new Map(); // address -> time; downloads made by a form cannot be repeated by Downloop
 
+const named = new Map(); // address -> file name from the server; Chrome does not know it yet when a download starts
+
 const settings = () => api.storage.local.get(DEFAULTS);
 
 async function call(action, payload) {
@@ -28,14 +30,21 @@ async function cookiesFor(url) {
   }
 }
 
-async function send(action, url, referer = "", filename = "", playlist = false) {
-  return call(action, { url, referer, filename, playlist, cookies: await cookiesFor(url), user_agent: navigator.userAgent });
+async function send(action, url, referer = "", filename = "", more = {}) {
+  return call(action, { url, referer, filename, ...more, cookies: await cookiesFor(url), user_agent: navigator.userAgent });
 }
 
 function flag(text, color = "#B5382B") {
   api.action.setBadgeBackgroundColor({ color });
   api.action.setBadgeText({ text });
   setTimeout(() => api.action.setBadgeText({ text: "" }), 4000);
+}
+
+function serverName(disposition) {
+  const coded = /filename\*\s*=\s*UTF-8'[^']*'([^;\s]+)/i.exec(disposition)?.[1];
+  if (coded) try { return decodeURIComponent(coded); } catch { /* use the plain one */ }
+  const plain = /filename\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(disposition);
+  return (plain?.[1] ?? plain?.[2] ?? "").trim();
 }
 
 const hostOf = (url) => { try { return new URL(url).hostname; } catch { return ""; } };
@@ -52,7 +61,7 @@ api.downloads.onCreated.addListener(async (item) => {
   if (conf.skipSites.includes(hostOf(page)) || conf.skipSites.includes(hostOf(url))) return;
   try {
     const app = await call("ping"); // when Downloop is closed the browser keeps the download
-    const name = (item.filename || "").split(/[\\/]/).pop() || decodeURIComponent(new URL(url).pathname.split("/").pop());
+    const name = (item.filename || named.get(url.split("#")[0]) || "").split(/[\\/]/).pop() || decodeURIComponent(new URL(url).pathname.split("/").pop());
     const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
     const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize;
     if (!app.exts.includes(ext) || (ext !== "torrent" && size > 0 && size < app.min_kb * 1024)) return;
@@ -81,8 +90,15 @@ const mediaKey = (tab) => `media-${tab}`;
 let chain = Promise.resolve(); // one storage change at a time
 
 api.webRequest.onHeadersReceived.addListener((d) => {
-  if (d.tabId < 0 || d.statusCode >= 400) return;
+  if (d.statusCode >= 400) return;
   const head = (n) => d.responseHeaders.find((h) => h.name.toLowerCase() === n)?.value ?? "";
+  const name = serverName(head("content-disposition"));
+  if (name) {
+    named.delete(d.url);
+    named.set(d.url, name);
+    if (named.size > 50) named.delete(named.keys().next().value);
+  }
+  if (d.tabId < 0) return;
   const type = head("content-type").toLowerCase();
   const path = new URL(d.url).pathname.toLowerCase();
   const playlist = /mpegurl|dash\+xml/.test(type) || /\.(m3u8|mpd)$/.test(path);
@@ -100,6 +116,13 @@ api.webRequest.onHeadersReceived.addListener((d) => {
     api.action.setBadgeText({ text: String(Math.min(list.length, 20)), tabId: d.tabId });
   }).catch(() => {});
 }, { urls: ["http://*/*", "https://*/*"] }, ["responseHeaders"]);
+
+// The page of a tab, with what it played: Downloop offers that when it cannot read the page itself.
+async function sendPage(tab, url, referer) {
+  const key = mediaKey(tab.id), seen = (await api.storage.session.get(key))[key] ?? [];
+  const best = [...seen.filter((m) => m.playlist), ...seen.filter((m) => !m.playlist).sort((a, b) => b.size - a.size)];
+  return send("media", url, referer, tab.title ?? "", { streams: best.map((m) => m.url) });
+}
 
 api.tabs.onUpdated.addListener((id, change) => {
   if (change.status === "loading" && change.url) api.storage.session.remove(mediaKey(id));
@@ -133,7 +156,7 @@ async function allLinks(tab) {
 
 api.contextMenus.onClicked.addListener((info, tab) => {
   const work = info.menuItemId === "link" ? send("add", info.linkUrl || info.srcUrl, tab.url)
-    : info.menuItemId === "all" ? allLinks(tab) : send("media", tab.url);
+    : info.menuItemId === "all" ? allLinks(tab) : sendPage(tab, tab.url, tab.url);
   work.catch(() => flag("!"));
 });
 
@@ -144,7 +167,8 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!own && !["media", "add"].includes(msg.do)) return;
   const run = {
     ping: () => call("ping"),
-    media: () => send("media", msg.url, msg.referer, "", msg.playlist === true),
+    media: () => (msg.playlist !== true && (msg.tab || !own) ? sendPage(own ? msg.tab : sender.tab, msg.url, msg.referer)
+      : send("media", msg.url, msg.referer, "", { playlist: msg.playlist === true })),
     add: () => send("add", msg.url, msg.referer),
     all: () => allLinks(msg.tab),
     show: () => call("show", {}),

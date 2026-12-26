@@ -451,7 +451,7 @@ async function answer({ action, payload: p }) {
   const extra = { referer: p.referer, cookies: p.cookies, agent: p.user_agent, filename: p.filename };
   if (action === "add") addDialog({ ...extra, url: p.url });
   else if (action === "batch") await offer(p.urls, extra);
-  else if (action === "media") await (p.playlist ? playlistDialog({ ...extra, url: p.url }) : openLink({ ...extra, url: p.url, page: true }));
+  else if (action === "media") await (p.playlist ? playlistDialog({ ...extra, url: p.url }) : openLink({ ...extra, url: p.url, streams: p.streams ?? [], page: true }));
   else countdown(action);
 }
 
@@ -635,32 +635,64 @@ function grabDialog() {
   status.style.marginTop = "10px";
 }
 
-function mediaDialog({ url = "", referer = "" }) {
+function mediaDialog({ url = "", referer = "", filename = "", streams = [] }) {
   const link = input(url, { placeholder: "Page or stream link" }), status = h("p", { className: "muted", role: "status" }), list = h("ul", { className: "pick" });
   const subs = subtitleFields();
   const queue = queueChoice(), more = h("p", { hidden: true }, "This video is part of a playlist. ", btn("Get the whole playlist…", () => { el.close(); playlistDialog({ url: link.value, referer }); }));
-  let title = "", turn = 0;
+  const played = h("select", { "aria-label": "Played on the page", hidden: true }, streams.map((s, i) => h("option", { value: s }, `${i + 1}. ${new URL(s).pathname.split("/").pop() || s}`)));
+  let title = "", turn = 0, source = "";
+  // What the page played, for sites that yt-dlp does not know. Tries the next one until one can be read.
+  const fallback = async (mine, reason) => {
+    for (const s of streams.slice(0, 5)) {
+      status.textContent = "This page cannot be read. Trying what it played…";
+      const m = await call("Formats", s, referer).catch(() => null);
+      if (mine !== turn || el.gone) return;
+      if (!m) continue;
+      played.value = s;
+      played.hidden = streams.length < 2;
+      return offer(m, s, filename || m.title);
+    }
+    status.textContent = why(reason);
+  };
+  const offer = (m, from, name) => {
+    source = from;
+    status.textContent = title = name;
+    subs.offer(m.subtitles);
+    list.replaceChildren(...m.formats.map((f, i) => h("li", {}, h("label", {}, h("input", { type: "radio", name: "format", value: f.id, checked: !i }), h("span", {}, f.label),
+      h("span", { className: "n" }, f.size ? `about ${size(f.size)}` : "")))));
+    go.disabled = later.disabled = false;
+  };
+  played.onchange = async () => {
+    const mine = ++turn;
+    list.replaceChildren();
+    go.disabled = later.disabled = true;
+    status.textContent = "Reading the stream…";
+    try {
+      const m = await call("Formats", played.value, referer);
+      if (mine === turn) offer(m, played.value, filename || m.title);
+    } catch (e) { if (mine === turn) status.textContent = why(e); }
+  };
   const look = async () => {
     const mine = ++turn, kind = await call("MediaKind", link.value).catch(() => "");
     if (mine !== turn || el.gone) return;
     if (kind === "playlist" || kind === "torrent") { el.close(); return openLink({ url: link.value, referer }); }
     more.hidden = kind !== "both";
+    played.hidden = true;
     status.textContent = "Reading the page…";
     list.replaceChildren();
     go.disabled = later.disabled = true;
     try {
       const m = await call("Formats", link.value, referer);
+      if (mine === turn) offer(m, link.value, m.title);
+    } catch (e) {
       if (mine !== turn) return;
-      status.textContent = title = m.title;
-      subs.offer(m.subtitles);
-      list.append(...m.formats.map((f, i) => h("li", {}, h("label", {}, h("input", { type: "radio", name: "format", value: f.id, checked: !i }), h("span", {}, f.label),
-        h("span", { className: "n" }, f.size ? `about ${size(f.size)}` : "")))));
-      go.disabled = later.disabled = false;
-    } catch (e) { if (mine === turn) status.textContent = why(e); }
+      if (link.value === url && streams.length) await fallback(mine, e);
+      else status.textContent = why(e);
+    }
   };
   const add = async (start) => {
     try {
-      await call("Add", { url: link.value, kind: "media", filename: `${title}.mp4`, mediaFormat: list.querySelector("input:checked").value, referer, queue: queue.value, ...subs.read() }, start);
+      await call("Add", { url: source, kind: "media", filename: `${title}.mp4`, mediaFormat: list.querySelector("input:checked").value, referer, queue: queue.value, ...subs.read() }, start);
       el.close();
       refresh();
     } catch (e) { status.textContent = why(e); }
@@ -671,7 +703,7 @@ function mediaDialog({ url = "", referer = "" }) {
   queue.setAttribute("aria-label", "Queue");
   link.setAttribute("aria-label", "Page or stream link");
   link.onkeydown = (e) => { if (e.key === "Enter") look(); };
-  const el = dialog("Video from a page", 580, h("div", { className: "line" }, link, btn("Find video", look)), h("div", { style: "height:10px" }), status, more, list, fields(...subs.rows),
+  const el = dialog("Video from a page", 580, h("div", { className: "line" }, link, btn("Find video", look)), h("div", { style: "height:10px" }), status, more, played, list, fields(...subs.rows),
     h("p", { className: "muted" }, "Only download video you have the right to keep. Copy-protected (DRM) streams do not work."),
     h("div", { className: "end" }, queue, h("span", { className: "push" }), btn("Cancel", () => el.close()), later, go));
   if (url) look();

@@ -551,6 +551,16 @@ func (a *App) ping() map[string]any {
 	return map[string]any{"app": "Downloop", "version": version, "exts": exts, "min_kb": s.CaptureMinKB}
 }
 
+func cleanLinks(links []string, most int) []string {
+	out := []string{}
+	for _, l := range links[:min(len(links), most)] {
+		if l, err := engine.CleanLink(l); err == nil {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
 // request handles the browser extension and a second `downloop` command.
 func (a *App) request(action string, p api.Payload) (err error) {
 	switch action {
@@ -558,14 +568,9 @@ func (a *App) request(action string, p api.Payload) (err error) {
 		if p.URL, err = engine.CleanLink(p.URL); err != nil {
 			return err
 		}
+		p.Streams = cleanLinks(p.Streams, 20)
 	case "batch":
-		links := []string{}
-		for _, l := range p.URLs[:min(len(p.URLs), 5000)] {
-			if l, err := engine.CleanLink(l); err == nil {
-				links = append(links, l)
-			}
-		}
-		p.URLs = links
+		p.URLs = cleanLinks(p.URLs, 5000)
 	}
 	if action == "add" && !special(p.URL) && !a.m.Settings().AskBrowser {
 		_, err = a.m.Add(engine.Download{URL: p.URL, Filename: p.Filename, Referer: p.Referer, Cookies: p.Cookies, Agent: p.Agent}, true)

@@ -29,7 +29,7 @@ async function ask(message, close = true) {
   $("site").onchange = () => api.storage.local.set({
     skipSites: $("site").checked ? [...conf.skipSites, host] : conf.skipSites.filter((h) => h !== host),
   });
-  $("page").onclick = () => ask({ do: "media", url: tab.url, referer: tab.url });
+  $("page").onclick = () => ask({ do: "media", url: tab.url, referer: tab.url, tab: { id: tab.id, title: tab.title } });
   $("all").onclick = () => ask({ do: "all", tab: { id: tab.id, url: tab.url } });
   $("options").onclick = () => { api.runtime.openOptionsPage(); window.close(); };
 
