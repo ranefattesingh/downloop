@@ -19,12 +19,17 @@ func checkSystem() error {
 		"  Debian, Ubuntu: sudo apt install libwebkitgtk-6.0-4\n" +
 		"  Arch:           sudo pacman -S webkitgtk-6.0\n" +
 		"  openSUSE:       sudo zypper install libwebkitgtk-6_0-4\n" +
-		"Downloading in the terminal works without it: lanehaul -get <link>"
+		"Downloading in the terminal works without it: downloop -get <link>"
+	tell(text)
+	return errors.New(text)
+}
+
+// tell shows a message to people who started the program from a menu, before there is a window.
+func tell(text string) {
 	for _, c := range [][]string{{"kdialog", "--error", text}, {"zenity", "--error", "--no-markup", "--text", text}, {"notify-send", title, text}} {
 		if p, err := exec.LookPath(c[0]); err == nil {
 			_ = exec.Command(p, c[1:]...).Start() // for people who started it from a menu
 			break
 		}
 	}
-	return errors.New(text)
 }

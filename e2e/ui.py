@@ -51,6 +51,27 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         shot("main")
         print("add, checksum, pause, error and queue: ok")
 
+        spot = ff.js("const r = [...document.querySelectorAll('.row')].find(r => r.innerText.includes('distro')).getBoundingClientRect(); return [Math.round(r.x + 200), Math.round(r.y + 20)]")
+        def press(button, x, y, hold=0):
+            ff("PerformActions", {"actions": [{"type": "pointer", "id": "mouse", "parameters": {"pointerType": "mouse"}, "actions": [
+                {"type": "pointerMove", "x": x, "y": y}, {"type": "pointerDown", "button": button}, {"type": "pause", "duration": hold}, {"type": "pointerUp", "button": button}]}]})
+        menu = lambda: ff.js("return document.getElementById('menu').matches(':popover-open')")
+        press(2, *spot, 300)
+        time.sleep(1.5)  # the list is drawn again meanwhile
+        assert menu(), "the menu of a running download stays open after the button is let go"
+        shot("menu")
+        press(0, spot[0] - 150, spot[1])
+        until(lambda: not menu(), "a click elsewhere closes the menu")
+        press(2, *spot)
+        ff("PerformActions", {"actions": [{"type": "key", "id": "keys", "actions": [{"type": "keyDown", "value": "\ue00c"}, {"type": "keyUp", "value": "\ue00c"}]}]})
+        until(lambda: not menu(), "Escape closes the menu")
+        press(2, *spot)
+        press(0, *ff.js("const r = [...document.querySelectorAll('#menu button')].find(b => b.textContent === 'Pause').getBoundingClientRect(); return [Math.round(r.x + 20), Math.round(r.y + 10)]"))
+        until(lambda: not menu() and ff.js("return [...document.querySelectorAll('.row')].find(r => r.innerText.includes('distro')).innerText.includes('Paused')"), "the menu pauses the download")
+        ff.js("[...document.querySelectorAll('.row')].find(r => r.innerText.includes('distro')).click()")
+        button("Start")
+        print("right-click menu: ok")
+
         ff.js("document.getElementById('list').focus()")
         ff.js("[...document.querySelectorAll('.row')].find(r => r.innerText.includes('concert')).click()")
         button("Start")

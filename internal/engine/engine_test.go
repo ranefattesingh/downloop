@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"lanehaul/internal/sys"
+	"downloop/internal/sys"
 )
 
 type rig struct {
@@ -101,7 +101,7 @@ func (r *rig) good(d Download) {
 		r.Fatalf("wrong content: %d bytes, %v", len(b), err)
 	}
 	filepath.Walk(filepath.Join(r.dir, "dl"), func(p string, _ os.FileInfo, _ error) error {
-		if strings.Contains(p, ".lanehaul-") {
+		if strings.Contains(p, ".downloop-") {
 			r.Errorf("left behind: %s", p)
 		}
 		return nil

@@ -1,5 +1,5 @@
 // Command icons makes the Windows .ico and macOS .icns from the PNG icon.
-// Usage: go run ./scripts/icons cmd/lanehaul/icon.png <folder>
+// Usage: go run ./scripts/icons cmd/downloop/icon.png <folder>
 package main
 
 import (
@@ -37,7 +37,7 @@ func main() {
 		body.Write(p)
 	}
 	ico.Write(body.Bytes())
-	check(os.WriteFile(filepath.Join(os.Args[2], "lanehaul.ico"), ico.Bytes(), 0o644))
+	check(os.WriteFile(filepath.Join(os.Args[2], "downloop.ico"), ico.Bytes(), 0o644))
 
 	var icns bytes.Buffer
 	for _, e := range []struct {
@@ -50,7 +50,7 @@ func main() {
 		icns.Write(p)
 	}
 	head := append([]byte("icns"), binary.BigEndian.AppendUint32(nil, uint32(icns.Len()+8))...)
-	check(os.WriteFile(filepath.Join(os.Args[2], "lanehaul.icns"), append(head, icns.Bytes()...), 0o644))
+	check(os.WriteFile(filepath.Join(os.Args[2], "downloop.icns"), append(head, icns.Bytes()...), 0o644))
 }
 
 func check(err error) {

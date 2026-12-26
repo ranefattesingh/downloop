@@ -9,7 +9,7 @@ from common import Firefox, stop
 svg = (root / "scripts/icons/icon.svg").read_text()
 # At the smallest size land and thin edges are only noise.
 plain = svg.replace('id="land"', 'display="none"').replace('stroke-width="38"', 'stroke-width="50"').replace("#ff7a1f", "#ffb03a")
-sizes = {"cmd/lanehaul/icon.png": 256, "extension/icons/128.png": 128, "extension/icons/48.png": 48, "extension/icons/16.png": 16}
+sizes = {"cmd/downloop/icon.png": 256, "extension/icons/128.png": 128, "extension/icons/48.png": 48, "extension/icons/16.png": 16}
 draw = """const [svg, size, done] = arguments; const i = new Image();
 i.onload = () => { const c = document.createElement('canvas'); c.width = c.height = size;
   c.getContext('2d').drawImage(i, 0, 0, size, size); done(c.toDataURL()); };

@@ -1,9 +1,10 @@
-// Command lanehaul is the Lanehaul download manager.
+// Command downloop is the Downloop download manager.
 package main
 
 import (
 	"context"
 	"embed"
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -19,12 +20,12 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
-	"lanehaul/extension"
-	"lanehaul/internal/api"
-	"lanehaul/internal/engine"
+	"downloop/extension"
+	"downloop/internal/api"
+	"downloop/internal/engine"
 )
 
-const title = "Lanehaul"
+const title = "Downloop"
 
 var version = "dev" // set by the release build
 
@@ -36,7 +37,7 @@ var icon []byte
 
 func main() {
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "%s %s\n\nlanehaul [link ...]                 open the app, or add links to the running one\nlanehaul -get [options] link ...    download here in the terminal\n\n", title, version)
+		fmt.Fprintf(os.Stderr, "%s %s\n\ndownloop [link ...]                 open the app, or add links to the running one\ndownloop -get [options] link ...    download here in the terminal\n\n", title, version)
 		flag.PrintDefaults()
 	}
 	get := flag.Bool("get", false, "download in the terminal, without the window")
@@ -46,20 +47,33 @@ func main() {
 	show := flag.Bool("version", false, "print the version")
 	flag.Parse()
 	if *show {
-		fmt.Println("Lanehaul", version)
+		fmt.Println("Downloop", version)
 		return
 	}
 	if *get {
 		os.Exit(terminal(flag.Args(), *folder, *conns))
 	}
 	if err := window(flag.Args(), *hidden); err != nil {
-		fmt.Fprintln(os.Stderr, "lanehaul:", err)
+		fmt.Fprintln(os.Stderr, "downloop:", err)
 		os.Exit(1)
 	}
 }
 
 func window(links []string, hidden bool) error {
 	home := engine.HomeDir()
+	old := engine.OldHome(home)
+	if old != "" {
+		if api.Call(old, engine.SavedPort(old), "ping", nil) == nil {
+			text := "Lanehaul, the older version of Downloop, is still running. Quit it from its tray icon, then start Downloop again."
+			tell(text)
+			return errors.New(text)
+		}
+		if err := engine.Adopt(old, home); err != nil {
+			text := fmt.Sprintf("Your downloads and settings from Lanehaul could not be taken over: %v", err)
+			tell(text)
+			return errors.New(text)
+		}
+	}
 	links = localTorrents(home, links)
 	if port := engine.SavedPort(home); api.Call(home, port, "ping", nil) == nil {
 		if len(links) == 0 {
@@ -101,10 +115,10 @@ func window(links []string, hidden bool) error {
 	}
 	a.notes = notifications.New()
 	app := application.New(application.Options{
-		Name: title, Description: "Fast, resumable downloads", Icon: icon,
+		Name: title, Description: "The all-in-one download manager", Icon: icon,
 		Services: []application.Service{application.NewService(a)},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
-		Linux:    application.LinuxOptions{ProgramName: "lanehaul", ApplicationID: "io.github.lanehaul", DisableQuitOnLastWindowClosed: true},
+		Linux:    application.LinuxOptions{ProgramName: "downloop", ApplicationID: "io.github.downloop", DisableQuitOnLastWindowClosed: true},
 		Windows:  application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
 	})
 	a.app = app
@@ -128,7 +142,7 @@ func window(links []string, hidden bool) error {
 	tray.SetIcon(icon)
 	tray.SetTooltip(title)
 	menu := app.Menu.New()
-	menu.Add("Show Lanehaul").OnClick(func(*application.Context) { a.front() })
+	menu.Add("Show Downloop").OnClick(func(*application.Context) { a.front() })
 	menu.Add("Pause all").OnClick(func(*application.Context) {
 		for _, r := range m.Rows() {
 			if r.Status == engine.Active {
@@ -140,6 +154,11 @@ func window(links []string, hidden bool) error {
 	menu.Add("Quit").OnClick(func(*application.Context) { a.Quit() })
 	tray.SetMenu(menu)
 	tray.OnClick(a.front)
+	if old != "" && m.Settings().Autostart {
+		if err := a.autostart(true); err != nil {
+			a.problem = "Starting with the computer could not be set up again: " + err.Error()
+		}
+	}
 	go a.background(ctx)
 	return app.Run()
 }
@@ -168,7 +187,7 @@ func localTorrents(home string, links []string) []string {
 }
 
 func terminal(links []string, folder string, conns int) int {
-	home, err := os.MkdirTemp("", "lanehaul-")
+	home, err := os.MkdirTemp("", "downloop-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1

@@ -78,3 +78,10 @@ func WatchClipboard(ctx context.Context, f func(string)) error {
 	}
 	return errors.Join(errors.New("wl-paste ended"), err)
 }
+
+// ForgetAutostart removes the entry that starts a program of that name with the computer.
+func ForgetAutostart(name string) {
+	if dir, err := os.UserConfigDir(); err == nil {
+		_ = os.Remove(filepath.Join(dir, "autostart", name+".desktop"))
+	}
+}

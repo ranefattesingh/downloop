@@ -21,7 +21,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"lanehaul/internal/sys"
+	"downloop/internal/sys"
 )
 
 const (
@@ -371,7 +371,7 @@ func (t *task) probe() (*Response, error) {
 		}
 		t.m.place(d)
 		d.Total, d.Resumable, d.Probed = t.total, t.ranged, true
-		d.Part = filepath.Join(d.Folder, fmt.Sprintf(".lanehaul-%d.part", d.ID))
+		d.Part = filepath.Join(d.Folder, fmt.Sprintf(".downloop-%d.part", d.ID))
 		d.Segments, d.Received = nil, 0
 		folder = d.Folder
 	})

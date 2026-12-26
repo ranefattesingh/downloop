@@ -22,7 +22,7 @@ import (
 	"github.com/anacrolix/torrent/storage"
 	"golang.org/x/time/rate"
 
-	"lanehaul/internal/sys"
+	"downloop/internal/sys"
 )
 
 const maxTorrentFile = 32 << 20

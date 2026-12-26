@@ -45,13 +45,13 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         out = Path(tmp, "dl/Archives/photos.zip")
         until(out.exists, "the program downloads the caught link")
         assert hashlib.sha256(out.read_bytes()).hexdigest() == SHA
-        assert any(h.get("Cookie") == "who=me" and "Lanehaul" not in h["User-Agent"] and h.get("Referer") == site.url + "/" and "Range" in h
+        assert any(h.get("Cookie") == "who=me" and "Downloop" not in h["User-Agent"] and h.get("Referer") == site.url + "/" and "Range" in h
                    for p, h in site.log if p == "/photos.zip"), "cookie, referrer and agent are passed"
         until(lambda: not list(kept.iterdir()), "the browser's own copy is gone")
         until(lambda: "song.mp3" in report(), "audio on the page is noticed")
         print("download caught and verified, browser copy removed, audio noticed")
         subprocess.run([app.exe, site.url + "/second.zip"], env=app.env, check=True, timeout=10)
-        until(Path(tmp, "dl/Archives/second.zip").exists, "a second `lanehaul <link>` hands over its link")
+        until(Path(tmp, "dl/Archives/second.zip").exists, "a second `downloop <link>` hands over its link")
 
         ff.go(site.url.replace("127.0.0.1", "www.youtube.com") + "/watch?v=v1&list=PL1")
         until(lambda: ff.js("return document.documentElement.lastElementChild.tagName === 'DIV'"), "the button appears on the video")

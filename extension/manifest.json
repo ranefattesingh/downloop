@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Lanehaul link catcher",
-  "version": "1.0.0",
-  "description": "Hands downloads, links and page video to Lanehaul on this computer.",
+  "name": "Downloop link catcher",
+  "version": "1.1.0",
+  "description": "Hands downloads, links and page video to Downloop on this computer.",
   "minimum_chrome_version": "121",
   "browser_specific_settings": {
     "gecko": {
-      "id": "catcher@lanehaul.local",
+      "id": "catcher@downloop.local",
       "strict_min_version": "128.0",
       "data_collection_permissions": { "required": ["none"] }
     }
@@ -15,7 +15,7 @@
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js", "scripts": ["background.js"] },
   "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["video.js"], "all_frames": true, "run_at": "document_idle" }],
-  "action": { "default_title": "Lanehaul", "default_popup": "popup.html" },
+  "action": { "default_title": "Downloop", "default_popup": "popup.html" },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
 }

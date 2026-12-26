@@ -42,9 +42,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
-      - run: CGO_ENABLED=0 go build -tags "production server" -o "$RUNNER_TEMP/lanehaul-server" ./cmd/lanehaul
+      - run: CGO_ENABLED=0 go build -tags "production server" -o "$RUNNER_TEMP/downloop-server" ./cmd/downloop
       - name: Interface and extension in Firefox
-        env: { LANEHAUL_SERVER_BIN: "${{ runner.temp }}/lanehaul-server" }
+        env: { DOWNLOOP_SERVER_BIN: "${{ runner.temp }}/downloop-server" }
         run: |
           python3 e2e/extension.py & ext=$!
           python3 e2e/ui.py shots

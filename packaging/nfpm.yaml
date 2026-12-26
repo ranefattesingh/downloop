@@ -1,17 +1,20 @@
-name: lanehaul
+name: downloop
 arch: ${ARCH}
 platform: linux
 version: ${VERSION}
 section: net
 license: GPL-3.0-or-later
-maintainer: Lanehaul project <noreply@github.com>
-description: Fast, resumable downloads with queues and a scheduler.
+maintainer: Downloop project <noreply@github.com>
+description: The all-in-one download manager for files, video, playlists and torrents.
 contents:
-  - { src: "dist/lanehaul-linux-${ARCH}", dst: /usr/bin/lanehaul, expand: true, file_info: { mode: 0755 } }
-  - { src: packaging/lanehaul.desktop, dst: /usr/share/applications/lanehaul.desktop }
-  - { src: cmd/lanehaul/icon.png, dst: /usr/share/icons/hicolor/256x256/apps/lanehaul.png }
-  - { src: LICENSE, dst: /usr/share/doc/lanehaul/copyright }
-  - { src: THIRD_PARTY.txt, dst: /usr/share/doc/lanehaul/THIRD_PARTY.txt }
+  - { src: "dist/downloop-linux-${ARCH}", dst: /usr/bin/downloop, expand: true, file_info: { mode: 0755 } }
+  - { src: packaging/downloop.desktop, dst: /usr/share/applications/downloop.desktop }
+  - { src: cmd/downloop/icon.png, dst: /usr/share/icons/hicolor/256x256/apps/downloop.png }
+  - { src: LICENSE, dst: /usr/share/doc/downloop/copyright }
+  - { src: THIRD_PARTY.txt, dst: /usr/share/doc/downloop/THIRD_PARTY.txt }
+# The name of this program up to version 1.0
+replaces: [lanehaul]
+conflicts: [lanehaul]
 recommends: [yt-dlp, wl-clipboard]
 overrides:
   deb:

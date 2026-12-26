@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"lanehaul/internal/sys"
+	"downloop/internal/sys"
 )
 
 const noTool = "Video downloads need yt-dlp. Install it and try again."
@@ -294,9 +294,9 @@ func (t *mediaTask) transfer(began time.Time, before float64, subs []string) err
 	format := qualityFormat(d.MediaFormat, ffmpeg)
 	args := append(append(t.m.network().ytArgs(), onlyOne...), "--newline", "--progress", "--no-simulate", "--continue", "--no-mtime",
 		"--encoding", "utf-8", "--progress-template",
-		`download:LANE {"got":%(progress.downloaded_bytes|0)d,"total":%(progress.total_bytes|0)d,`+
+		`download:LOOP {"got":%(progress.downloaded_bytes|0)d,"total":%(progress.total_bytes|0)d,`+
 			`"about":%(progress.total_bytes_estimate|0)d,"speed":%(progress.speed|0)d}`,
-		"--print", "after_move:LANEFILE %(filepath)s", "-N", strconv.Itoa(max(1, min(16, d.Connections))),
+		"--print", "after_move:LOOPFILE %(filepath)s", "-N", strconv.Itoa(max(1, min(16, d.Connections))),
 		"-f", format, "-P", d.Folder, "-o", name)
 	args = append(args, subArgs(subs, d.AutoSubs, d.EmbedSubs && d.MediaFormat != "q:sound", ffmpeg)...)
 	rate := t.m.limiter.rate.Load()
@@ -339,11 +339,11 @@ func (t *mediaTask) transfer(began time.Time, before float64, subs []string) err
 	lines.Buffer(nil, 1<<20)
 	for lines.Scan() {
 		line := strings.TrimSpace(lines.Text())
-		if p, ok := strings.CutPrefix(line, "LANEFILE "); ok {
+		if p, ok := strings.CutPrefix(line, "LOOPFILE "); ok {
 			path = p
 			continue
 		}
-		raw, ok := strings.CutPrefix(line, "LANE ")
+		raw, ok := strings.CutPrefix(line, "LOOP ")
 		if !ok {
 			if tail.Len() < 1<<16 {
 				tail.WriteString(line + "\n")

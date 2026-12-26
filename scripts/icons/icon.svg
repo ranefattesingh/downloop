@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Lanehaul's icon, drawn for this project. scripts/icons/draw.py makes the PNG files from it. -->
+  <!-- Downloop's icon, drawn for this project. scripts/icons/draw.py makes the PNG files from it. -->
   <defs>
     <radialGradient id="sea" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="#5fd0ee"/><stop offset=".55" stop-color="#1c8fcf"/><stop offset="1" stop-color="#0c5796"/></radialGradient>
     <linearGradient id="loop" gradientUnits="userSpaceOnUse" x1="50" y1="170" x2="470" y2="340"><stop offset="0" stop-color="#ffd257"/><stop offset="1" stop-color="#ff7a1f"/></linearGradient>

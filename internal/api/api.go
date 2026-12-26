@@ -1,4 +1,4 @@
-// Package api is the loopback address the browser extension and `lanehaul <link>` talk to.
+// Package api is the loopback address the browser extension and `downloop <link>` talk to.
 //
 // Every request needs the pairing token. No CORS headers are sent, so web pages cannot call it, and
 // the Host check stops DNS rebinding.
@@ -21,7 +21,10 @@ import (
 	"time"
 )
 
-const header = "X-Lanehaul-Token"
+const (
+	header    = "X-Downloop-Token"
+	oldHeader = "X-Lanehaul-Token" // used up to version 1.0, when the program was called Lanehaul
+)
 
 type Payload struct {
 	URL      string   `json:"url"`
@@ -81,8 +84,11 @@ func Serve(ctx context.Context, home string, port int, ping func() map[string]an
 		if err != nil {
 			host = r.Host
 		}
-		if (host != "127.0.0.1" && host != "localhost") ||
-			subtle.ConstantTimeCompare([]byte(r.Header.Get(header)), []byte(token)) != 1 {
+		given := r.Header.Get(header)
+		if given == "" {
+			given = r.Header.Get(oldHeader) // an extension from version 1.0
+		}
+		if (host != "127.0.0.1" && host != "localhost") || subtle.ConstantTimeCompare([]byte(given), []byte(token)) != 1 {
 			reply(w, 403, map[string]string{"error": "Not paired"})
 			return
 		}
@@ -98,7 +104,7 @@ func Serve(ctx context.Context, home string, port int, ping func() map[string]an
 	return ln.Addr().(*net.TCPAddr).Port, nil
 }
 
-// Call asks a running Lanehaul. It fails when there is none.
+// Call asks a running Downloop. It fails when there is none.
 func Call(home string, port int, action string, p *Payload) error {
 	token, err := os.ReadFile(filepath.Join(home, "token"))
 	if err != nil {
@@ -114,6 +120,7 @@ func Call(home string, port int, action string, p *Payload) error {
 		return err
 	}
 	req.Header.Set(header, string(token))
+	req.Header.Set(oldHeader, string(token))
 	c := http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{Proxy: nil, DisableKeepAlives: true}}
 	resp, err := c.Do(req)
 	if err != nil {

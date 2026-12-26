@@ -47,5 +47,5 @@ async function ask(message, close = true) {
     $("list").append(li);
   }
   const app = await ask({ do: "ping" }, false);
-  if (app) say(`Connected to Lanehaul ${app.version}`);
+  if (app) say(`Connected to Downloop ${app.version}`);
 })();

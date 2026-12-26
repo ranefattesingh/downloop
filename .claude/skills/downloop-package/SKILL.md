@@ -1,9 +1,9 @@
 ---
-name: lanehaul-package
-description: Build Lanehaul programs or installers on this computer (.deb, .rpm, .tar.gz, Windows setup, Mac .dmg). Use when asked to build, package or make an installer without publishing.
+name: downloop-package
+description: Build Downloop programs or installers on this computer (.deb, .rpm, .tar.gz, Windows setup, Mac .dmg). Use when asked to build, package or make an installer without publishing.
 ---
 
-# Build Lanehaul
+# Build Downloop
 
 Results go to `dist/`.
 
@@ -18,4 +18,4 @@ Results go to `dist/`.
 
 Without NSIS or a Mac, start the **Installers** workflow by hand on GitHub and download the files from the run.
 
-Afterwards check the result: `dist/lanehaul-linux-amd64 -version`, or install the package in a container.
+Afterwards check the result: `dist/downloop-linux-amd64 -version`, or install the package in a container.

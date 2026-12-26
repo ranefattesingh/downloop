@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"lanehaul/internal/sys"
+	"downloop/internal/sys"
 )
 
 type Queue struct {
@@ -127,14 +127,14 @@ type Manager struct {
 }
 
 func HomeDir() string {
-	if p := os.Getenv("LANEHAUL_HOME"); p != "" {
+	if p := os.Getenv("DOWNLOOP_HOME"); p != "" {
 		return p
 	}
 	base, err := os.UserConfigDir()
 	if err != nil {
 		base = "."
 	}
-	return filepath.Join(base, "lanehaul")
+	return filepath.Join(base, "downloop")
 }
 
 func readState(home string) (*state, error) {
@@ -633,7 +633,7 @@ func (m *Manager) Remove(id int64, deleteFile bool) error {
 }
 
 func dropPart(d *Download) {
-	if strings.HasPrefix(filepath.Base(d.Part), ".lanehaul-") {
+	if name := filepath.Base(d.Part); strings.HasPrefix(name, ".downloop-") || strings.HasPrefix(name, oldPart) {
 		_ = os.Remove(d.Part)
 	}
 	d.Part = ""
