@@ -8,7 +8,7 @@ import (
 
 func TestTokenAndHost(t *testing.T) {
 	home, got := t.TempDir(), ""
-	port, err := Serve(t.Context(), home, 0, func() map[string]any { return map[string]any{"app": "FIDM"} },
+	port, err := Serve(t.Context(), home, 0, func() map[string]any { return map[string]any{"app": "Lanehaul"} },
 		func(a string, p Payload) error {
 			if p.URL == "bad" {
 				return fmt.Errorf("no")

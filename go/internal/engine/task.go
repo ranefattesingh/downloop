@@ -21,7 +21,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"fidm/internal/sys"
+	"lanehaul/internal/sys"
 )
 
 const (
@@ -364,7 +364,7 @@ func (t *task) probe() (*Response, error) {
 		}
 		t.m.place(d)
 		d.Total, d.Resumable, d.Probed = t.total, t.ranged, true
-		d.Part = filepath.Join(d.Folder, fmt.Sprintf(".fidm-%d.part", d.ID))
+		d.Part = filepath.Join(d.Folder, fmt.Sprintf(".lanehaul-%d.part", d.ID))
 		d.Segments, d.Received = nil, 0
 		folder = d.Folder
 	})

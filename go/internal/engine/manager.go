@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"fidm/internal/sys"
+	"lanehaul/internal/sys"
 )
 
 type Queue struct {
@@ -59,7 +59,7 @@ type Settings struct {
 
 func defaults() Settings {
 	return Settings{Folder: sys.DownloadDir(), CategoryFolders: true, Connections: 8, MaxRetries: 10, Timeout: 30,
-		UserAgent: DefaultUA, ProxyMode: "system", Logins: []Login{}, Categories: defaultCategories(), Notify: true,
+		UserAgent: DefaultUA, ProxyMode: "system", Logins: []Login{}, Categories: defaultCategories(), Clipboard: true, Notify: true,
 		AskBrowser: true, CloseToTray: true, ResumeOnStart: true, Theme: "system", Port: 47615, CaptureMinKB: 512}
 }
 
@@ -104,30 +104,31 @@ type Manager struct {
 	nameMu   sync.Mutex
 	saveMu   sync.Mutex
 
-	mu       sync.Mutex
-	settings Settings
-	queues   []*Queue
-	items    map[int64]*Download
-	tasks    map[int64]runner
-	net      *Net
-	dirty    bool
-	closing  bool
-	lastID   int64
-	minute   string
+	mu        sync.Mutex
+	settings  Settings
+	queues    []*Queue
+	items     map[int64]*Download
+	tasks     map[int64]runner
+	net       *Net
+	dirty     bool
+	closing   bool
+	lastID    int64
+	lastPlace int64
+	minute    string
 
 	quit   chan struct{}
 	ticker sync.WaitGroup
 }
 
 func HomeDir() string {
-	if p := os.Getenv("FIDM_HOME"); p != "" {
+	if p := os.Getenv("LANEHAUL_HOME"); p != "" {
 		return p
 	}
 	base, err := os.UserConfigDir()
 	if err != nil {
 		base = "."
 	}
-	return filepath.Join(base, "fidm")
+	return filepath.Join(base, "lanehaul")
 }
 
 func readState(home string) (*state, error) {
@@ -373,6 +374,13 @@ func (m *Manager) scan(d *Download, path, command string) {
 	m.update(func() { d.Note = note })
 }
 
+// nextOrder is a place at the end of the line. The Windows clock ticks slower than links are added, so the
+// time alone would give several the same place. Needs mu.
+func (m *Manager) nextOrder() int64 {
+	m.lastPlace = max(time.Now().UnixNano(), m.lastPlace+1)
+	return m.lastPlace
+}
+
 // Add puts a download in the list; only the option fields of `d` are used.
 func (m *Manager) Add(d Download, start bool) (int64, error) {
 	link, err := NormalizeURL(d.URL)
@@ -382,15 +390,19 @@ func (m *Manager) Add(d Download, start bool) (int64, error) {
 	n := &Download{URL: link, Kind: d.Kind, Folder: strings.TrimSpace(d.Folder), Category: d.Category, Queue: d.Queue,
 		Status: Queued, Total: -1, Referer: d.Referer, Cookies: d.Cookies, Agent: d.Agent, User: d.User,
 		Password: d.Password, Connections: d.Connections, Limit: max(0, d.Limit), Checksum: strings.TrimSpace(d.Checksum),
-		MediaFormat: d.MediaFormat, Added: time.Now(), Order: time.Now().UnixNano()}
+		MediaFormat: d.MediaFormat, Added: time.Now()}
 	if n.Folder != "" && !filepath.IsAbs(n.Folder) {
 		return 0, errors.New("Choose a full folder path")
 	}
 	if n.Kind != "media" {
-		n.Kind = "file"
+		if n.Kind = "file"; d.Kind == "" && MediaLink(link) != "" {
+			n.Kind = "media"
+		}
 	}
 	if strings.TrimSpace(d.Filename) != "" {
-		n.Filename = SafeName(d.Filename)
+		if n.Filename = SafeName(d.Filename); n.Kind == "media" {
+			n.Filename = titleName(d.Filename) // a slash in a title is not a folder
+		}
 	}
 	m.update(func() {
 		if n.Connections < 1 {
@@ -401,6 +413,7 @@ func (m *Manager) Add(d Download, start bool) (int64, error) {
 		}
 		m.lastID++
 		n.ID = m.lastID
+		n.Order = m.nextOrder()
 		m.items[n.ID] = n
 	})
 	if start {
@@ -474,7 +487,7 @@ func (m *Manager) Enqueue(id int64, queue string) {
 			d.Queue = queue
 		}
 		if m.tasks[id] == nil && d.Status != Done {
-			d.Status, d.Error, d.Order = Queued, "", time.Now().UnixNano()
+			d.Status, d.Error, d.Order = Queued, "", m.nextOrder()
 		}
 	})
 }
@@ -561,7 +574,7 @@ func (m *Manager) Remove(id int64, deleteFile bool) error {
 }
 
 func dropPart(d *Download) {
-	if strings.HasPrefix(filepath.Base(d.Part), ".fidm-") {
+	if strings.HasPrefix(filepath.Base(d.Part), ".lanehaul-") {
 		_ = os.Remove(d.Part)
 	}
 	d.Part = ""

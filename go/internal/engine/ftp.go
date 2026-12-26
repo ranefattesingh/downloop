@@ -35,7 +35,7 @@ func (n *Net) openFTP(ctx context.Context, u *url.URL, login *Login, start int64
 		return nil, errors.New("Invalid FTP path")
 	}
 	if login == nil {
-		login = &Login{User: "anonymous", Password: "fidm@"}
+		login = &Login{User: "anonymous", Password: "lanehaul@"}
 	}
 	if strings.ContainsAny(login.User+login.Password, "\r\n") {
 		return nil, errors.New("Invalid FTP login")

@@ -1,0 +1,3 @@
+#!/bin/sh
+# The program only looks whether ffmpeg is there; yt-dlp, which would run it, is a stand-in too.
+exit 1

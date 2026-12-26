@@ -53,7 +53,7 @@ func DownloadDir() string {
 
 // MarkDownloaded sets the quarantine flag, so Gatekeeper checks programs before their first run.
 func MarkDownloaded(path, _ string) {
-	flag := fmt.Sprintf("0081;%x;FIDM;", time.Now().Unix())
+	flag := fmt.Sprintf("0081;%x;Lanehaul;", time.Now().Unix())
 	_ = unix.Setxattr(path, "com.apple.quarantine", []byte(flag), 0)
 }
 

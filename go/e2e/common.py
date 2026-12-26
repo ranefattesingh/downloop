@@ -18,6 +18,8 @@ def until(test, what, timeout=20):
         if value := test():
             return value
         time.sleep(0.05)
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(f"::error::Timed out: {what}", flush=True)
     raise SystemExit(f"FAILED: {what}")
 
 
@@ -120,18 +122,24 @@ class App:
     def __init__(self, tmp, **settings):
         self.home, self.api, self.ui = Path(tmp, "home"), free_port(), free_port()
         self.home.mkdir()
-        base = {"folder": str(Path(tmp, "dl")), "proxyMode": "none", "notify": False, "port": self.api, **settings}
+        base = {"folder": str(Path(tmp, "dl")), "proxyMode": "none", "notify": False, "clipboard": False, "port": self.api, **settings}
         (self.home / "state.json").write_text(json.dumps({"settings": base}))
-        exe = os.environ.get("FIDM_SERVER_BIN")
+        exe = os.environ.get("LANEHAUL_SERVER_BIN")
         if not exe:
-            exe = str(Path(tmp, "fidm-server"))
-            subprocess.run(["go", "build", "-tags", "production server", "-o", exe, "./cmd/fidm"], cwd=ROOT, check=True, env={**os.environ, "CGO_ENABLED": "0"})
+            exe = str(Path(tmp, "lanehaul-server"))
+            subprocess.run(["go", "build", "-tags", "production server", "-o", exe, "./cmd/lanehaul"], cwd=ROOT, check=True, env={**os.environ, "CGO_ENABLED": "0"})
         self.exe = exe
-        self.env = {**os.environ, "FIDM_HOME": str(self.home), "WAILS_SERVER_PORT": str(self.ui), "WAILS_SERVER_HOST": "127.0.0.1"}
+        self.env = {**os.environ, "LANEHAUL_HOME": str(self.home), "WAILS_SERVER_PORT": str(self.ui), "WAILS_SERVER_HOST": "127.0.0.1",
+                    "PATH": f"{ROOT / 'e2e/fake'}{os.pathsep}{os.environ['PATH']}", "WAYLAND_DISPLAY": "test", "TEST_CLIPBOARD": str(self.home / "clip")}
+        (self.home / "clip").write_bytes(b"already there\0")
         self.proc = subprocess.Popen([exe], env=self.env, stdout=subprocess.DEVNULL)
         until(lambda: subprocess.run([exe, "-version"], capture_output=True).returncode == 0 and self.answers(), "the app answers")
         self.url = f"http://127.0.0.1:{self.ui}/"
         self.token = (self.home / "token").read_text()
+
+    def copy(self, text):
+        with open(self.home / "clip", "ab") as f:
+            f.write(text.encode() + b"\0")
 
     def answers(self):
         try:

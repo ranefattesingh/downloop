@@ -15,7 +15,7 @@ async function ask(message, close = true) {
 
 (async () => {
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-  const conf = await api.storage.local.get({ catch: true, skipSites: [] });
+  const conf = await api.storage.local.get({ catch: true, button: true, skipSites: [] });
   const web = /^https?:/.test(tab?.url ?? "");
   const host = web ? new URL(tab.url).hostname : "";
   $("host").textContent = host;
@@ -24,6 +24,8 @@ async function ask(message, close = true) {
   $("catch").checked = conf.catch;
   $("site").checked = conf.skipSites.includes(host);
   $("catch").onchange = () => api.storage.local.set({ catch: $("catch").checked });
+  $("button").checked = conf.button;
+  $("button").onchange = () => api.storage.local.set({ button: $("button").checked });
   $("site").onchange = () => api.storage.local.set({
     skipSites: $("site").checked ? [...conf.skipSites, host] : conf.skipSites.filter((h) => h !== host),
   });
@@ -45,5 +47,5 @@ async function ask(message, close = true) {
     $("list").append(li);
   }
   const app = await ask({ do: "ping" }, false);
-  if (app) say(`Connected to FIDM ${app.version}`);
+  if (app) say(`Connected to Lanehaul ${app.version}`);
 })();

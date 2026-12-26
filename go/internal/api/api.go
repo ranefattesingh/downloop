@@ -1,4 +1,4 @@
-// Package api is the loopback address the browser extension and `fidm <link>` talk to.
+// Package api is the loopback address the browser extension and `lanehaul <link>` talk to.
 //
 // Every request needs the pairing token. No CORS headers are sent, so web pages cannot call it, and
 // the Host check stops DNS rebinding.
@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-const header = "X-FIDM-Token"
+const header = "X-Lanehaul-Token"
 
 type Payload struct {
 	URL      string   `json:"url"`
@@ -30,6 +30,7 @@ type Payload struct {
 	Cookies  string   `json:"cookies"`
 	Agent    string   `json:"user_agent"`
 	Filename string   `json:"filename"`
+	Playlist bool     `json:"playlist"` // for "media": the whole list, not one video
 }
 
 func Token(home string) (string, error) {
@@ -97,7 +98,7 @@ func Serve(ctx context.Context, home string, port int, ping func() map[string]an
 	return ln.Addr().(*net.TCPAddr).Port, nil
 }
 
-// Call asks a running FIDM. It fails when there is none.
+// Call asks a running Lanehaul. It fails when there is none.
 func Call(home string, port int, action string, p *Payload) error {
 	token, err := os.ReadFile(filepath.Join(home, "token"))
 	if err != nil {

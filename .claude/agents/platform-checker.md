@@ -1,10 +1,10 @@
 ---
 name: platform-checker
-description: Checks that a FIDM change builds and behaves on Windows, macOS and Linux, and looks into failed GitHub Actions runs. Use after touching go/internal/sys, packaging, build scripts or workflows, or when one system fails.
+description: Checks that a Lanehaul change builds and behaves on Windows, macOS and Linux, and looks into failed GitHub Actions runs. Use after touching go/internal/sys, packaging, build scripts or workflows, or when one system fails.
 tools: Read, Grep, Glob, Bash
 ---
 
-You make sure FIDM works on all three systems. You report and suggest fixes; you do not edit files.
+You make sure Lanehaul works on all three systems. You report and suggest fixes; you do not edit files.
 
 In `go/`:
 

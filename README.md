@@ -1,4 +1,4 @@
-# Free Internet Download Manager (FIDM)
+# Lanehaul
 
 A download manager for Windows, macOS and Linux. It splits a file into parts, downloads them at the same time, and
 picks up where it stopped after a pause, a dropped connection or a restart.
@@ -10,15 +10,16 @@ Download the file for your system from the repository's **Releases** page.
 | System | File | Notes |
 | --- | --- | --- |
 | Windows 10 and 11 | `…-windows-amd64-setup.exe` | No administrator rights needed. `arm64` is for ARM PCs. `portable.exe` runs without installing. |
-| macOS 12 or newer | `…-macos-universal.dmg` | Drag FIDM to Applications. Works on Apple and Intel chips. |
-| Debian, Ubuntu 24.04 or newer | `…-linux-amd64.deb` | `sudo apt install ./fidm-….deb` |
-| Fedora | `…-linux-amd64.rpm` | `sudo dnf install ./fidm-….rpm` |
+| macOS 12 or newer | `…-macos-universal.dmg` | Drag Lanehaul to Applications. Works on Apple and Intel chips. |
+| Debian, Ubuntu 24.04 or newer | `…-linux-amd64.deb` | `sudo apt install ./lanehaul-….deb` |
+| Fedora | `…-linux-amd64.rpm` | `sudo dnf install ./lanehaul-….rpm` |
 | Other Linux | `…-linux-amd64.tar.gz` | Needs WebKitGTK 6.0. |
 
 The installers are not signed with a paid certificate, so the first start shows a warning. On Windows choose
 **More info > Run anyway**. On macOS open **System Settings > Privacy & Security** and choose **Open Anyway**.
 
-Video downloads also need [yt-dlp](https://github.com/yt-dlp/yt-dlp), and ffmpeg to join picture and sound.
+Video downloads also need [yt-dlp](https://github.com/yt-dlp/yt-dlp), and ffmpeg to join picture and sound. Video sites
+change often: when YouTube stops working, update yt-dlp first.
 
 ## What it does
 
@@ -28,14 +29,16 @@ Video downloads also need [yt-dlp](https://github.com/yt-dlp/yt-dlp), and ffmpeg
 | Recovery | Resumes after a crash or restart, retries with growing waits, and refuses to mix two versions of a file. An expired link can be replaced without losing progress. |
 | Queues | Any number, each with its own order, downloads at once, schedule and action when finished (close, suspend, turn off, run a command). |
 | Speed | One limit for everything and one per download, changeable while running. |
-| Adding | Single links, lists, patterns such as `photo[001-120].jpg`, dropped or copied links, or every file linked from a site. |
-| Video | Reads a page or stream and lets you pick the quality. |
+| Adding | Single links, lists, patterns such as `photo[001-120].jpg`, dropped links, or every file linked from a site. |
+| Copied links | Copy the link of a file or video anywhere and Lanehaul offers to download it. Switch it off in **Settings > General**. |
+| Video | Recognises YouTube, Vimeo, Dailymotion, Twitch and TikTok links, reads other pages and streams, and lets you pick the quality. |
+| Playlists | Lists a whole YouTube playlist or channel, lets you choose videos and one quality (or sound only), and saves them numbered in their own folder. |
 | Files | Sorted into folders by type, checksum check, virus scanner command, and a look inside a ZIP before downloading it. |
 | Access | Saved site logins (Basic), HTTP and SOCKS5 proxies. |
 
 ## Browser extension
 
-1. In FIDM open **Settings > Browser** and copy the pairing code. The extension folder is shown there too.
+1. In Lanehaul open **Settings > Browser** and copy the pairing code. The extension folder is shown there too.
 2. Load the extension:
    - **Chrome, Edge, Brave, Chromium** (121 or newer): open `chrome://extensions`, turn on Developer mode, choose
      **Load unpacked** and pick the folder.
@@ -44,24 +47,35 @@ Video downloads also need [yt-dlp](https://github.com/yt-dlp/yt-dlp), and ffmpeg
      addons.mozilla.org).
 3. Paste the pairing code in the page that opens.
 
-If FIDM is closed, the browser downloads as usual.
+Downloads you start in the browser then go to Lanehaul. Videos get a small **Download video** button, with **Whole
+playlist** next to it on YouTube playlists; the extension's popup can switch it off, everywhere or for one site.
+
+If Lanehaul is closed, the browser downloads as usual.
 
 ## Terminal
 
-    fidm https://example.org/file.iso               # add to the running app
-    fidm -get -x 16 -d ~/Downloads https://…        # download right here, no window
-    fidm -hidden                                    # start in the tray
+    lanehaul https://example.org/file.iso               # add to the running app
+    lanehaul -get -x 16 -d ~/Downloads https://…        # download right here, no window
+    lanehaul -hidden                                    # start in the tray
 
 ## Limits
 
-- Copy-protected (DRM) video cannot be downloaded.
+- Copy-protected (DRM) video cannot be downloaded, nor can private playlists and videos that need you to sign in.
+- Only download video you have the right to keep. YouTube's terms restrict downloading.
+- On Linux with Wayland, copied links are noticed at once when `wl-clipboard` is installed and the desktop allows it
+  (KDE and Sway do). Elsewhere they are noticed when you switch to the Lanehaul window.
 - Downloads that a site starts by submitting a form stay in the browser, because the request cannot be repeated.
 - NTLM and Digest logins are not supported.
 - A new speed limit reaches a running video download only after a pause and start.
-- Schedules run only while FIDM is open or in the tray.
+- Schedules run only while Lanehaul is open or in the tray.
 - Site logins and cookies are stored unencrypted in your account's settings folder.
 
 ## Development
 
-The program is in [go/](go/) and needs only Go. [CLAUDE.md](CLAUDE.md) explains the layout and the commands. The
-first version, a Python prototype for Linux, is in [sluice/](sluice/).
+The program is in [go/](go/) and needs only Go. [CLAUDE.md](CLAUDE.md) explains the layout and the commands.
+
+## License
+
+Copyright (C) 2026 Fattesingh Rane. Lanehaul is free software under the [GNU General Public License](LICENSE), version 3
+or any later version, and comes without any warranty. The libraries inside it are listed in
+[go/THIRD_PARTY.txt](go/THIRD_PARTY.txt).

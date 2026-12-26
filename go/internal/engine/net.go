@@ -16,10 +16,10 @@ import (
 	"strings"
 	"time"
 
-	"fidm/internal/sys"
+	"lanehaul/internal/sys"
 )
 
-const DefaultUA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) FIDM/1.0"
+const DefaultUA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Lanehaul/1.0"
 
 type Login struct {
 	Host     string `json:"host"`

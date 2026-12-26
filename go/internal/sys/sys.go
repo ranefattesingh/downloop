@@ -38,7 +38,7 @@ func toolDirs() []string {
 	return dirs
 }
 
-// FindTool locates a helper program on PATH, next to FIDM, or in the usual install folders.
+// FindTool locates a helper program on PATH, next to Lanehaul, or in the usual install folders.
 func FindTool(name string) string {
 	if p, err := exec.LookPath(name); err == nil {
 		return p

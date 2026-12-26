@@ -1,5 +1,5 @@
 """Drives the interface in Firefox. Usage: python3 e2e/ui.py [folder for screenshots]"""
-import sys, tempfile, time
+import json, sys, tempfile, time
 from pathlib import Path
 from common import App, Firefox, SHA, Site, stop, until
 import hashlib
@@ -10,7 +10,7 @@ site.routes = {"/pages/": (b'<a href="a.pdf">a</a><a href="b.zip">b</a>', "text/
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     app = ff = None
     try:
-        app = App(tmp, theme="light")
+        app = App(tmp, theme="light", clipboard=True)
         ff = Firefox(tmp)
         ff("SetWindowRect", {"width": 1120, "height": 785})
 
@@ -73,6 +73,36 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         shot("grab")
         ff.js("document.querySelector('dialog').close()")
         print("many links and site files: ok")
+
+        closed = lambda: until(lambda: not ff.js(f"return !!{dlg}"), "the dialog closes")
+        title = lambda: ff.js(f"return {dlg}?.querySelector('h1').textContent")
+        time.sleep(1.2)  # the clipboard watcher has seen what was there before
+        app.copy("see https://youtu.be/abc for the lesson")
+        until(lambda: title() == "Video from a page" and has("360p"), "a copied YouTube link is offered")
+        shot("video")
+        button("Download", dlg); closed()
+        until(Path(tmp, "dl/Video/One lesson.mp4").exists, "the video arrives")
+        app.copy("https://youtu.be/abc and https://example.org/page")  # known, and not a file
+        app.copy(site.url + "/copied.zip")
+        until(lambda: title() == "Add download" and ff.js(f"return {dlg}.querySelector('input').value.endsWith('copied.zip')"), "a copied file link is offered")
+        ff.js(f"{dlg}.close()")
+        app.copy("https://www.youtube.com/watch?v=v1&list=PL1")
+        until(lambda: has("part of a playlist"), "a video in a playlist offers the list")
+        button("Get the whole playlist…", dlg)
+        until(lambda: has("4 of 4 selected"), "the playlist is read")
+        assert has("1 private or deleted") and has("Harvest <b>") and not has("Garden-Spring/")
+        ff.js(f"{dlg}.querySelectorAll('.pick input')[1].click()")
+        until(lambda: has("Download 3 videos"), "the count follows the ticks")
+        field("Quality", "q:720")
+        shot("playlist")
+        button("Download 3 videos", dlg); closed()
+        folder = Path(tmp, "dl/Video/Garden-Spring")
+        until(lambda: folder.exists() and sorted(p.name for p in folder.iterdir()) == ["1 Sowing.mp4", "3 Sowing.mp4", "4 Harvest _b_.mp4"], "the chosen videos arrive in one folder")
+        assert json.loads((folder / "1 Sowing.mp4").read_text()) == {"link": "https://www.youtube.com/watch?v=v1", "format": "bv*[height<=?720]+ba/b[height<=?720]/bv*+ba/b"}
+        ff.js("const p = document.getElementById('paste'); p.value = 'https://www.youtube.com/playlist?list=PL1'; p.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));")
+        until(lambda: has("1 of 4 selected") and has("already in your list"), "videos already listed are left out")
+        ff.js(f"{dlg}.close()")
+        print("copied links, video and playlist: ok")
 
         button("Queues")
         field("Name", "Evening")

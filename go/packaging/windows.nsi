@@ -1,17 +1,17 @@
 ; Per-user installer; no administrator rights needed.
-; makensis -DVERSION=1.2.3 -DEXE=..\dist\fidm-windows-amd64.exe -DOUT=..\dist\setup.exe [-DWEBVIEW=setup file] windows.nsi
+; makensis -DVERSION=1.2.3 -DEXE=..\dist\lanehaul-windows-amd64.exe -DOUT=..\dist\setup.exe [-DWEBVIEW=setup file] windows.nsi
 Unicode true
 !include MUI2.nsh
-!define NAME "Free Internet Download Manager"
-!define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\FIDM"
+!define NAME "Lanehaul"
+!define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\Lanehaul"
 Name "${NAME}"
 OutFile "${OUT}"
-InstallDir "$LOCALAPPDATA\Programs\FIDM"
+InstallDir "$LOCALAPPDATA\Programs\Lanehaul"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\fidm.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\lanehaul.exe"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -23,16 +23,18 @@ Section
   SetOutPath "$INSTDIR"
   retry:
   ClearErrors
-  File /oname=fidm.exe "${EXE}"
+  File /oname=lanehaul.exe "${EXE}"
   IfErrors 0 copied
-    MessageBox MB_RETRYCANCEL "FIDM is running. Quit it from its tray icon, then retry." /SD IDCANCEL IDRETRY retry
+    MessageBox MB_RETRYCANCEL "Lanehaul is running. Quit it from its tray icon, then retry." /SD IDCANCEL IDRETRY retry
     Abort
   copied:
-  CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\fidm.exe"
+  File /oname=LICENSE.txt "..\..\LICENSE"
+  File "..\THIRD_PARTY.txt"
+  CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\lanehaul.exe"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "${UNINST}" "DisplayName" "${NAME}"
   WriteRegStr HKCU "${UNINST}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINST}" "DisplayIcon" "$INSTDIR\fidm.exe"
+  WriteRegStr HKCU "${UNINST}" "DisplayIcon" "$INSTDIR\lanehaul.exe"
   WriteRegStr HKCU "${UNINST}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegDWORD HKCU "${UNINST}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINST}" "NoRepair" 1
@@ -49,11 +51,13 @@ Section
 SectionEnd
 
 Section Uninstall
-  Delete "$INSTDIR\fidm.exe"
+  Delete "$INSTDIR\lanehaul.exe"
+  Delete "$INSTDIR\LICENSE.txt"
+  Delete "$INSTDIR\THIRD_PARTY.txt"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${NAME}.lnk"
-  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "fidm"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "lanehaul"
   DeleteRegKey HKCU "${UNINST}"
 SectionEnd
 

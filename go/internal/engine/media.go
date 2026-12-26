@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"fidm/internal/sys"
+	"lanehaul/internal/sys"
 )
 
 const noTool = "Video downloads need yt-dlp. Install it and try again."
@@ -49,12 +49,14 @@ type ytFormat struct {
 type ytInfo struct {
 	Title    string     `json:"title"`
 	Duration float64    `json:"duration"`
+	URL      string     `json:"url"`
+	Page     string     `json:"webpage_url"`
 	Formats  []ytFormat `json:"formats"`
-	Entries  []ytInfo   `json:"entries"`
+	Entries  []*ytInfo  `json:"entries"`
 }
 
 func (n *Net) ytArgs() []string {
-	args := []string{"--ignore-config", "--no-playlist", "--no-warnings"}
+	args := []string{"--ignore-config", "--no-warnings"}
 	switch {
 	case n.proxyMode == "manual" && n.proxyURL != "":
 		args = append(args, "--proxy", n.proxyURL)
@@ -77,21 +79,25 @@ func ytError(out []byte) error {
 	return fatal("No video was found")
 }
 
-// Formats asks yt-dlp what a page offers, best quality first.
-func (n *Net) Formats(ctx context.Context, link, referer string) (*MediaInfo, error) {
+// onlyOne keeps a page with several videos, or a link into a playlist, to a single file.
+var onlyOne = []string{"--no-playlist", "--playlist-items", "1"}
+
+// ytInfo runs yt-dlp to describe a page.
+func (n *Net) ytInfo(ctx context.Context, wait time.Duration, link, referer string, more ...string) (*ytInfo, error) {
 	tool := sys.FindTool("yt-dlp")
 	if tool == "" {
 		return nil, fatal(noTool)
 	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
-	args := append(n.ytArgs(), "-J")
+	args := append(append(n.ytArgs(), "-J"), more...)
 	if referer != "" {
 		args = append(args, "--referer", referer)
 	}
 	cmd := exec.CommandContext(ctx, tool, append(args, "--", link)...)
 	cmd.Env = sys.ToolEnv()
 	sys.Background(cmd)
+	cmd.Cancel = func() error { return sys.KillTree(cmd) }
 	var out, bad bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &bad
 	if err := cmd.Run(); err != nil {
@@ -100,11 +106,23 @@ func (n *Net) Formats(ctx context.Context, link, referer string) (*MediaInfo, er
 		}
 		return nil, ytError(bad.Bytes())
 	}
-	var info ytInfo
+	var info *ytInfo
 	if err := json.Unmarshal(out.Bytes(), &info); err != nil {
 		return nil, err
 	}
-	if len(info.Entries) > 0 {
+	if info == nil {
+		return nil, ytError(bad.Bytes())
+	}
+	return info, nil
+}
+
+// Formats asks yt-dlp what a page offers, best quality first.
+func (n *Net) Formats(ctx context.Context, link, referer string) (*MediaInfo, error) {
+	info, err := n.ytInfo(ctx, 2*time.Minute, link, referer, onlyOne...)
+	if err != nil {
+		return nil, err
+	}
+	if len(info.Entries) > 0 && info.Entries[0] != nil {
 		info = info.Entries[0]
 	}
 	return info.list(), nil
@@ -233,15 +251,12 @@ func (t *mediaTask) transfer(began time.Time, before float64) error {
 	if d.Filename != "" {
 		name = strings.ReplaceAll(strings.TrimSuffix(d.Filename, filepath.Ext(d.Filename)), "%", "%%") + ".%(ext)s"
 	}
-	format := d.MediaFormat
-	if format == "" {
-		format = "bv*+ba/b"
-	}
-	args := append(t.m.network().ytArgs(), "--newline", "--progress", "--no-simulate", "--continue", "--no-mtime",
+	format := qualityFormat(d.MediaFormat, sys.FindTool("ffmpeg") != "")
+	args := append(append(t.m.network().ytArgs(), onlyOne...), "--newline", "--progress", "--no-simulate", "--continue", "--no-mtime",
 		"--encoding", "utf-8", "--progress-template",
-		`download:FIDM {"got":%(progress.downloaded_bytes|0)d,"total":%(progress.total_bytes|0)d,`+
+		`download:LANE {"got":%(progress.downloaded_bytes|0)d,"total":%(progress.total_bytes|0)d,`+
 			`"about":%(progress.total_bytes_estimate|0)d,"speed":%(progress.speed|0)d}`,
-		"--print", "after_move:FIDMFILE %(filepath)s", "-N", strconv.Itoa(max(1, min(16, d.Connections))),
+		"--print", "after_move:LANEFILE %(filepath)s", "-N", strconv.Itoa(max(1, min(16, d.Connections))),
 		"-f", format, "-P", d.Folder, "-o", name)
 	rate := t.m.limiter.rate.Load()
 	if d.Limit > 0 && (rate == 0 || d.Limit < rate) {
@@ -283,11 +298,11 @@ func (t *mediaTask) transfer(began time.Time, before float64) error {
 	lines.Buffer(nil, 1<<20)
 	for lines.Scan() {
 		line := strings.TrimSpace(lines.Text())
-		if p, ok := strings.CutPrefix(line, "FIDMFILE "); ok {
+		if p, ok := strings.CutPrefix(line, "LANEFILE "); ok {
 			path = p
 			continue
 		}
-		raw, ok := strings.CutPrefix(line, "FIDM ")
+		raw, ok := strings.CutPrefix(line, "LANE ")
 		if !ok {
 			if tail.Len() < 1<<16 {
 				tail.WriteString(line + "\n")

@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"fidm/internal/sys"
+	"lanehaul/internal/sys"
 )
 
 type rig struct {
@@ -101,7 +101,7 @@ func (r *rig) good(d Download) {
 		r.Fatalf("wrong content: %d bytes, %v", len(b), err)
 	}
 	filepath.Walk(filepath.Join(r.dir, "dl"), func(p string, _ os.FileInfo, _ error) error {
-		if strings.Contains(p, ".fidm-") {
+		if strings.Contains(p, ".lanehaul-") {
 			r.Errorf("left behind: %s", p)
 		}
 		return nil
@@ -294,6 +294,11 @@ func TestQueueOrder(t *testing.T) {
 	for i := range 4 {
 		id, _ := r.m.Add(Download{URL: r.s.URL + "/f" + strconv.Itoa(i), Connections: 1}, false)
 		ids = append(ids, id)
+	}
+	a, _ := r.m.Get(ids[0])
+	b, _ := r.m.Get(ids[1])
+	if b.Order <= a.Order {
+		t.Error("two downloads share a place")
 	}
 	r.m.Move(ids[3], -1)
 	q := r.m.Queues()

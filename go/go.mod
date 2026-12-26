@@ -1,4 +1,4 @@
-module fidm
+module lanehaul
 
 go 1.27.4
 
