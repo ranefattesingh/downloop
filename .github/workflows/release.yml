@@ -1,5 +1,7 @@
 # Push a tag such as v1.2.3 to publish a release with installers for every system.
 # Run it by hand to get the same installers as downloads of the run, without a release.
+# Tests and installers run side by side. Linux and Windows are published together; the Mac has its own jobs
+# and joins the release when it is ready, so waiting for a Mac holds nothing else up.
 name: Installers
 on:
   push: { tags: ["v[0-9]+.[0-9]+.[0-9]+*"] }
@@ -11,15 +13,19 @@ permissions: { contents: read }
 jobs:
   test:
     uses: ./.github/workflows/ci.yml
+    with: { only: rest }
+
+  mac-test:
+    uses: ./.github/workflows/ci.yml
+    with: { only: mac }
 
   package:
-    needs: test
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { target: linux, os: ubuntu-latest }
           - { target: windows, os: windows-latest }
-          - { target: darwin, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults: { run: { shell: bash } }
@@ -43,20 +49,36 @@ jobs:
           case ${{ matrix.target }} in
             linux) sudo apt-get update -qq; sudo apt-get install -y ./dist/lanehaul-$v-linux-amd64.deb; lanehaul -version | grep "$v" ;;
             windows) "./dist/lanehaul-$v-windows-amd64-setup.exe" //S; "$LOCALAPPDATA/Programs/Lanehaul/lanehaul.exe" -version | grep "$v" ;;
-            darwin) hdiutil attach -quiet dist/*.dmg; /Volumes/Lanehaul/Lanehaul.app/Contents/MacOS/lanehaul -version | grep "$v" ;;
           esac
       - uses: actions/upload-artifact@v7
         with: { name: "lanehaul-${{ matrix.target }}", path: dist, if-no-files-found: error }
 
+  mac-package:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: scripts/package.sh darwin "$VERSION"
+      - name: Open it and run it
+        run: |
+          hdiutil attach -quiet dist/*.dmg
+          /Volumes/Lanehaul/Lanehaul.app/Contents/MacOS/lanehaul -version | grep "${VERSION#v}"
+      - uses: actions/upload-artifact@v7
+        with: { name: lanehaul-darwin, path: dist, if-no-files-found: error }
+
   release:
     if: github.ref_type == 'tag'
-    needs: package
+    needs: [test, package]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { path: files, merge-multiple: true }
+        with: { path: files, pattern: "lanehaul-{linux,windows}", merge-multiple: true }
       - name: Publish
         env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
         run: |
@@ -64,3 +86,20 @@ jobs:
           (cd files && sha256sum * > SHA256SUMS)
           pre=(); [[ $TAG == *-* ]] && pre=(--prerelease)
           gh release create "$TAG" files/* --title "Lanehaul ${TAG#v}" --generate-notes "${pre[@]}"
+
+  mac-release:
+    if: github.ref_type == 'tag'
+    needs: [release, mac-test, mac-package]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: lanehaul-darwin, path: files }
+      - name: Add it to the release
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ github.ref_name }}" }
+        run: |
+          gh release download "$TAG" -p SHA256SUMS
+          # Leave out an older line for the same file, so that running this job again is harmless.
+          (cd files && sha256sum *.dmg) > mac
+          (grep -v '\.dmg$' SHA256SUMS; cat mac) > sums && mv sums SHA256SUMS
+          gh release upload "$TAG" files/*.dmg SHA256SUMS --clobber

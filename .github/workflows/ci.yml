@@ -3,9 +3,11 @@ on:
   push: { branches: ["**"] }
   pull_request:
   workflow_call:
+    inputs:
+      only: { description: "mac, or rest for everything but the Mac", type: string, default: "" }
 permissions: { contents: read }
 concurrency:
-  group: tests-${{ github.workflow }}-${{ github.ref }}
+  group: tests-${{ github.workflow }}-${{ github.ref }}-${{ inputs.only }}
   cancel-in-progress: true
 defaults: { run: { shell: bash } }
 
@@ -13,7 +15,9 @@ jobs:
   engine:
     strategy:
       fail-fast: false
-      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+      matrix:
+        # Macs are scarce and slow to get. A pull request from this repository leaves them out: its push already tests on one.
+        os: ${{ fromJSON(inputs.only == 'mac' && '["macos-latest"]' || (inputs.only == 'rest' || github.event.pull_request.head.repo.full_name == github.repository) && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -31,6 +35,7 @@ jobs:
           [[ $out == *LICENSE* ]]
 
   interface:
+    if: inputs.only != 'mac'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
