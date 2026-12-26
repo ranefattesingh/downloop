@@ -22,13 +22,13 @@ jobs:
           - { target: darwin, os: macos-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    defaults: { run: { working-directory: go, shell: bash } }
+    defaults: { run: { shell: bash } }
     env:
       VERSION: ${{ inputs.version || github.ref_name }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
-        with: { go-version-file: go/go.mod, cache-dependency-path: go/go.sum }
+        with: { go-version-file: go.mod }
       - name: Get NSIS and the WebView2 setup
         if: matrix.target == 'windows'
         run: |
@@ -41,12 +41,12 @@ jobs:
         run: |
           v=${VERSION#v}
           case ${{ matrix.target }} in
-            linux) sudo apt-get update -qq; sudo apt-get install -y ./dist/fidm-$v-linux-amd64.deb; fidm -version | grep "$v" ;;
-            windows) "./dist/fidm-$v-windows-amd64-setup.exe" //S; "$LOCALAPPDATA/Programs/FIDM/fidm.exe" -version | grep "$v" ;;
-            darwin) hdiutil attach -quiet dist/*.dmg; /Volumes/FIDM/FIDM.app/Contents/MacOS/fidm -version | grep "$v" ;;
+            linux) sudo apt-get update -qq; sudo apt-get install -y ./dist/lanehaul-$v-linux-amd64.deb; lanehaul -version | grep "$v" ;;
+            windows) "./dist/lanehaul-$v-windows-amd64-setup.exe" //S; "$LOCALAPPDATA/Programs/Lanehaul/lanehaul.exe" -version | grep "$v" ;;
+            darwin) hdiutil attach -quiet dist/*.dmg; /Volumes/Lanehaul/Lanehaul.app/Contents/MacOS/lanehaul -version | grep "$v" ;;
           esac
       - uses: actions/upload-artifact@v7
-        with: { name: "fidm-${{ matrix.target }}", path: go/dist, if-no-files-found: error }
+        with: { name: "lanehaul-${{ matrix.target }}", path: dist, if-no-files-found: error }
 
   release:
     if: github.ref_type == 'tag'
@@ -60,7 +60,7 @@ jobs:
       - name: Publish
         env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
         run: |
-          (cd go/extension && zip -qr "../../files/fidm-${TAG#v}-browser-extension.zip" . -x embed.go)
+          (cd extension && zip -qr "../files/lanehaul-${TAG#v}-browser-extension.zip" . -x embed.go && zip -qj "../files/lanehaul-${TAG#v}-browser-extension.zip" ../LICENSE)
           (cd files && sha256sum * > SHA256SUMS)
           pre=(); [[ $TAG == *-* ]] && pre=(--prerelease)
-          gh release create "$TAG" files/* --title "FIDM ${TAG#v}" --generate-notes "${pre[@]}"
+          gh release create "$TAG" files/* --title "Lanehaul ${TAG#v}" --generate-notes "${pre[@]}"

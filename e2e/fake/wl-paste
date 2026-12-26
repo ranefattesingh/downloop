@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for the clipboard: the test adds texts, each ended by a zero byte, to this file.
+exec tail -n +1 -f "$TEST_CLIPBOARD"

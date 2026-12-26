@@ -15,6 +15,6 @@ $("form").addEventListener("submit", async (e) => {
     skipSites: $("skip").value.split(/\s+/).filter(Boolean),
   });
   const { value, error } = await api.runtime.sendMessage({ do: "ping" });
-  $("state").textContent = value ? `Connected to Sluice ${value.version}` : error;
+  $("state").textContent = value ? `Connected to Lanehaul ${value.version}` : error;
   $("state").className = value ? "" : "bad";
 });

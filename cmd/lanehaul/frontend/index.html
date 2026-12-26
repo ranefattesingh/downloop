@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanehaul</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <button id="new" class="primary" aria-haspopup="menu">New</button>
+  <input id="paste" type="text" placeholder="Paste a link and press Enter" aria-label="Paste a link" spellcheck="false" autocomplete="off">
+  <div id="tools" role="toolbar" aria-label="Download actions"></div>
+</header>
+<p id="problem" role="alert" hidden></p>
+<main>
+  <nav id="side" aria-label="Views"></nav>
+  <section id="middle">
+    <div id="bar">
+      <input id="search" type="search" placeholder="Search downloads" aria-label="Search downloads">
+      <select id="sort" aria-label="Sort">
+        <option value="new">Newest first</option><option value="name">By name</option>
+        <option value="size">Largest first</option><option value="order">Queue order</option>
+      </select>
+      <button id="run" hidden></button>
+    </div>
+    <ul id="list" role="listbox" aria-multiselectable="true" aria-label="Downloads" tabindex="0"></ul>
+    <p id="empty" hidden></p>
+  </section>
+  <aside id="detail" aria-label="Selected download" hidden></aside>
+</main>
+<footer id="foot" role="status"></footer>
+<div id="menu" role="menu" popover="auto"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

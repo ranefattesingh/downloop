@@ -1,4 +1,30 @@
+# Built programs and installers
+/dist/
+*.exe
+*.syso
+*.test
+*.out
+
+# Test pictures and leftovers
+/shots/
+coverage.*
+.torrent.bolt.db*
 __pycache__/
-*.egg-info/
-build/
-dist/
+*.pyc
+
+# Local settings and secrets
+.env
+.env.*
+.claude/settings.local.json
+go.work
+go.work.sum
+
+# Editors and systems
+.idea/
+.vscode/*
+!.vscode/settings.json
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
