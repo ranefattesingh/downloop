@@ -26,7 +26,9 @@ jobs:
         run: |
           exe=$(scripts/build.sh "$(go env GOOS)" "$(go env GOARCH)" 0.0.0)
           "$exe" -version | grep 0.0.0
-          "$exe" -get -d "$RUNNER_TEMP" https://raw.githubusercontent.com/golang/go/master/LICENSE | tee /dev/stderr | grep LICENSE
+          out=$("$exe" -get -d "$RUNNER_TEMP" https://raw.githubusercontent.com/golang/go/master/LICENSE)
+          echo "$out"
+          [[ $out == *LICENSE* ]]
 
   interface:
     runs-on: ubuntu-latest
