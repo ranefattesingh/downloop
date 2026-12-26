@@ -27,7 +27,7 @@ class Site:
     """Every path is the same 6 MB file unless it is listed in `routes`."""
 
     def __init__(self):
-        self.log, self.rate, self.routes = [], 0, {}
+        self.log, self.rate, self.routes, self.names = [], 0, {}, {}  # names: the file name the server gives
         site = self
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -53,6 +53,8 @@ class Site:
                     start, end = int(a), int(b) + 1 if b else end
                     self.send_header("Content-Range", f"bytes {start}-{end - 1}/{len(DATA)}")
                 self.send_header("Content-Type", "application/octet-stream")
+                if path in site.names:
+                    self.send_header("Content-Disposition", site.names[path])
                 self.send_header("Content-Length", str(end - start))
                 self.end_headers()
                 try:

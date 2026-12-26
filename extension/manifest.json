@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Downloop link catcher",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Hands downloads, links and page video to Downloop on this computer.",
   "minimum_chrome_version": "121",
   "browser_specific_settings": {

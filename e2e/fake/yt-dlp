@@ -5,6 +5,8 @@ from pathlib import Path
 args = sys.argv[1:]
 value = lambda name: args[args.index(name) + 1]
 link = args[-1]
+if "/unknown" in link:
+    sys.exit("ERROR: Unsupported URL: " + link)
 if "--flat-playlist" in args:
     entry = lambda n, title: {"_type": "url", "id": f"v{n}", "url": f"https://www.youtube.com/watch?v=v{n}", "title": title, "duration": 60 * n}
     print(json.dumps({"_type": "playlist", "title": "Garden/Spring", "entries": [

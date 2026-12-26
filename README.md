@@ -37,7 +37,7 @@ macOS delete it from Applications. Then load the browser extension again from th
 | Speed | One limit for everything and one per download, changeable while running. |
 | Adding | Single links, lists, patterns such as `photo[001-120].jpg`, dropped links, or every file linked from a site. |
 | Copied links | Copy the link of a file or video anywhere and Downloop offers to download it. Switch it off in **Settings > General**. |
-| Video | Recognises YouTube, Vimeo, Dailymotion, Twitch and TikTok links, reads other pages and streams, and lets you pick the quality. |
+| Video | Recognises YouTube, Vimeo, Dailymotion, Twitch and TikTok links, reads other pages and streams, and lets you pick the quality. When a page cannot be read, the browser extension offers the stream it was playing. |
 | Playlists | Lists a whole YouTube playlist or channel, lets you choose videos and one quality (or sound only), and saves them numbered in their own folder. |
 | Subtitles | For one video or a whole playlist: chosen languages, saved next to the video (SRT) or inside it (MKV, needs ffmpeg). Automatic captions are used when there is nothing better. |
 | Torrents (new) | Magnet links and `.torrent` files, with a choice of files, pause and resume. Off by default: sharing after the download, up to a ratio you set. |
