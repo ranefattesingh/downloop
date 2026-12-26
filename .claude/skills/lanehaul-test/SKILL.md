@@ -5,11 +5,11 @@ description: Run Lanehaul's tests, all of them or the ones that match a change. 
 
 # Test Lanehaul
 
-Run in `go/`. Parts that do not depend on each other can run at the same time.
+Parts that do not depend on each other can run at the same time.
 
 | Changed | Run |
 | --- | --- |
-| `internal/` | `go test -race ./internal/...` |
+| `internal/` | `go test -race -tags "nosqlite purego_utp" ./internal/...` |
 | `internal/sys`, `scripts/`, `packaging/` | Vet for each system, see below |
 | `cmd/lanehaul` | `python3 e2e/ui.py shots`, then look at the pictures |
 | `extension/`, `internal/api` | `python3 e2e/extension.py` |
@@ -17,7 +17,7 @@ Run in `go/`. Parts that do not depend on each other can run at the same time.
 
     for os in linux windows darwin; do CGO_ENABLED=0 GOOS=$os go vet -tags "production purego" ./... ; done
 
-One engine test: `go test -race -run TestRefreshKeepsProgress ./internal/engine`.
+One engine test: `go test -race -tags "nosqlite purego_utp" -run TestRefreshKeepsProgress ./internal/engine`.
 
 - `TestVideo` is skipped without yt-dlp and ffmpeg. Say so when it was.
 - The browser tests need Firefox. They use a temporary profile and never touch the user's own.

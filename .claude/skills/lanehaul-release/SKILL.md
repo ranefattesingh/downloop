@@ -9,7 +9,7 @@ Publishing is public and hard to take back. Confirm the version number with the 
 
 1. Check that the work is committed, on the main branch and pushed, and that the **Tests** workflow passed for it.
 2. Pick the version: fixes raise the last number, features the middle one. `-beta.1` at the end makes a pre-release.
-   If `go/extension` changed, raise `version` in its `manifest.json` too and commit that.
+   If `extension` changed, raise `version` in its `manifest.json` too and commit that.
 3. After the user agrees: `git tag v1.2.3 && git push origin v1.2.3`
 4. Follow it with `gh run watch`. The **Installers** workflow tests, packages, installs each package once and publishes.
 5. Check `gh release view v1.2.3`: 6 Linux files, 4 Windows, 1 Mac, the extension and `SHA256SUMS`.

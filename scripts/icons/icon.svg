@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Lanehaul's icon, drawn for this project. scripts/icons/draw.py makes the PNG files from it. -->
+  <defs>
+    <radialGradient id="sea" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="#5fd0ee"/><stop offset=".55" stop-color="#1c8fcf"/><stop offset="1" stop-color="#0c5796"/></radialGradient>
+    <linearGradient id="loop" gradientUnits="userSpaceOnUse" x1="50" y1="170" x2="470" y2="340"><stop offset="0" stop-color="#ffd257"/><stop offset="1" stop-color="#ff7a1f"/></linearGradient>
+    <clipPath id="disc"><circle cx="256" cy="256" r="194"/></clipPath>
+    <path id="way" d="M361.5 326.9A72 72 0 0 1 330.1 313.1L181.9 198.9A72 72 0 1 0 181.9 313.1L330.1 198.9A72 72 0 0 1 446 256"/>
+    <path id="head" d="M400 256H492L446 326Z"/>
+    <path id="over" d="M212 289.900L300 222.100"/>
+  </defs>
+  <circle cx="256" cy="256" r="194" fill="url(#sea)"/>
+  <g id="land" clip-path="url(#disc)" fill="#58c26b" stroke="#58c26b" stroke-width="12" stroke-linejoin="round">
+    <path d="M92 176L118 122L160 92L196 98L206 122L232 134L226 160L204 172L196 200L172 214L160 250L182 268L172 276L140 254L110 214Z"/>
+    <path d="M232 72L274 66L292 82L272 106L252 118L238 100Z"/>
+    <path d="M184 288L222 286L262 318L256 346L236 364L226 394L208 424L196 420L194 372L176 330Z"/>
+    <path d="M322 168L320 146L342 132L346 104L376 92L420 120L460 180L440 196L400 184L372 190L350 178L334 184Z"/>
+    <path d="M318 214L352 202L404 214L440 262L418 300L410 340L386 376L366 372L358 326L346 296L314 282L300 248Z"/>
+    <path d="M186 452L256 438L330 450L330 470H186Z" fill="#eefaff" stroke="#eefaff"/>
+  </g>
+  <circle cx="256" cy="256" r="194" fill="none" stroke="#0a2f55" stroke-width="20"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#0a2f55" stroke-width="66"><use href="#way"/><use href="#head" stroke-width="34" fill="#0a2f55"/></g>
+    <g stroke="url(#loop)" stroke-width="38"><use href="#way"/><use href="#head" stroke-width="8" fill="url(#loop)"/></g>
+    <use href="#over" stroke="#0a2f55" stroke-width="66" stroke-linecap="butt"/>
+    <path d="M181.900 313.100L330.100 198.900" stroke="url(#loop)" stroke-width="38"/>
+  </g>
+</svg>

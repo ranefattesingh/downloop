@@ -12,7 +12,7 @@ Download the file for your system from the repository's **Releases** page.
 | Windows 10 and 11 | `…-windows-amd64-setup.exe` | No administrator rights needed. `arm64` is for ARM PCs. `portable.exe` runs without installing. |
 | macOS 12 or newer | `…-macos-universal.dmg` | Drag Lanehaul to Applications. Works on Apple and Intel chips. |
 | Debian, Ubuntu 24.04 or newer | `…-linux-amd64.deb` | `sudo apt install ./lanehaul-….deb` |
-| Fedora | `…-linux-amd64.rpm` | `sudo dnf install ./lanehaul-….rpm` |
+| Fedora | `…-linux-amd64.rpm` | `sudo dnf install ./lanehaul-….rpm`. Not `rpm -i`: that does not fetch what it needs. |
 | Other Linux | `…-linux-amd64.tar.gz` | Needs WebKitGTK 6.0. |
 
 The installers are not signed with a paid certificate, so the first start shows a warning. On Windows choose
@@ -33,6 +33,8 @@ change often: when YouTube stops working, update yt-dlp first.
 | Copied links | Copy the link of a file or video anywhere and Lanehaul offers to download it. Switch it off in **Settings > General**. |
 | Video | Recognises YouTube, Vimeo, Dailymotion, Twitch and TikTok links, reads other pages and streams, and lets you pick the quality. |
 | Playlists | Lists a whole YouTube playlist or channel, lets you choose videos and one quality (or sound only), and saves them numbered in their own folder. |
+| Subtitles | For one video or a whole playlist: chosen languages, saved next to the video (SRT) or inside it (MKV, needs ffmpeg). Automatic captions are used when there is nothing better. |
+| Torrents (new) | Magnet links and `.torrent` files, with a choice of files, pause and resume. Off by default: sharing after the download, up to a ratio you set. |
 | Files | Sorted into folders by type, checksum check, virus scanner command, and a look inside a ZIP before downloading it. |
 | Access | Saved site logins (Basic), HTTP and SOCKS5 proxies. |
 
@@ -60,6 +62,10 @@ If Lanehaul is closed, the browser downloads as usual.
 
 ## Limits
 
+- While a torrent downloads, others who have it can see your internet address and get parts from you. Lanehaul asks
+  your router to let them connect. With a proxy set by hand, torrents are refused, because they would go around it.
+- Torrents have their own share of the speed limit: with one running, the total can be up to twice the limit.
+- Clicking a magnet link in a browser opens Lanehaul on Linux only. Elsewhere copy the link or drop the `.torrent` file.
 - Copy-protected (DRM) video cannot be downloaded, nor can private playlists and videos that need you to sign in.
 - Only download video you have the right to keep. YouTube's terms restrict downloading.
 - On Linux with Wayland, copied links are noticed at once when `wl-clipboard` is installed and the desktop allows it
@@ -72,10 +78,10 @@ If Lanehaul is closed, the browser downloads as usual.
 
 ## Development
 
-The program is in [go/](go/) and needs only Go. [CLAUDE.md](CLAUDE.md) explains the layout and the commands.
+Building needs only Go. [CLAUDE.md](CLAUDE.md) explains the layout and the commands.
 
 ## License
 
 Copyright (C) 2026 Fattesingh Rane. Lanehaul is free software under the [GNU General Public License](LICENSE), version 3
 or any later version, and comes without any warranty. The libraries inside it are listed in
-[go/THIRD_PARTY.txt](go/THIRD_PARTY.txt).
+[THIRD_PARTY.txt](THIRD_PARTY.txt).

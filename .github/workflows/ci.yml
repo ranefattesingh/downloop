@@ -7,7 +7,7 @@ permissions: { contents: read }
 concurrency:
   group: tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-defaults: { run: { working-directory: go, shell: bash } }
+defaults: { run: { shell: bash } }
 
 jobs:
   engine:
@@ -19,9 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
-        with: { go-version-file: go/go.mod, cache-dependency-path: go/go.sum }
-      - run: go vet ./internal/... && CGO_ENABLED=0 go vet -tags "production purego" ./cmd/...
-      - run: go test -race -timeout 5m ./internal/...
+        with: { go-version-file: go.mod }
+      - run: CGO_ENABLED=0 go vet -tags "production purego" ./...
+      - run: go test -race -tags "nosqlite purego_utp" -timeout 5m ./internal/...
       - name: Build and start the program
         run: |
           exe=$(scripts/build.sh "$(go env GOOS)" "$(go env GOARCH)" 0.0.0)
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
-        with: { go-version-file: go/go.mod, cache-dependency-path: go/go.sum }
+        with: { go-version-file: go.mod }
       - run: CGO_ENABLED=0 go build -tags "production server" -o "$RUNNER_TEMP/lanehaul-server" ./cmd/lanehaul
       - name: Interface and extension in Firefox
         env: { LANEHAUL_SERVER_BIN: "${{ runner.temp }}/lanehaul-server" }
@@ -46,4 +46,4 @@ jobs:
         run: e2e/native/run.sh shots
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: screenshots, path: go/shots, if-no-files-found: ignore }
+        with: { name: screenshots, path: shots, if-no-files-found: ignore }

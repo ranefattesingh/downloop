@@ -5,7 +5,7 @@ description: Add or change an option in Lanehaul, from storage to the settings w
 
 # Add a setting
 
-First ask whether a good default makes the setting unnecessary. If it is needed, edit in `go/`:
+First ask whether a good default makes the setting unnecessary. If it is needed:
 
 1. `internal/engine/manager.go`: add the field with its `json` name to `Settings`, its value to `defaults()`, and limits
    to `clean()`. Older settings files lack the field and get the default, so `false` and `0` must be told apart from

@@ -1,6 +1,6 @@
 ---
 name: engine-reviewer
-description: Reviews changes to Lanehaul's download engine (go/internal/engine, go/internal/api) for lost or corrupted data, races, credential leaks and endless loops. Use after changing task.go, manager.go, net.go, ftp.go or api.go.
+description: Reviews changes to Lanehaul's download engine (internal/engine, internal/api) for lost or corrupted data, races, credential leaks and endless loops. Use after changing task.go, manager.go, net.go, ftp.go or api.go.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -18,7 +18,7 @@ follow each path. Check:
 4. **Secrets**: Cookies, logins and the pairing token must not reach another host, a log or the page's state.
 5. **Systems**: Would it work on Windows (open files, path rules) and macOS?
 
-Run `go test -race ./internal/...` in `go/`. For a suspected bug, prove it with a small temporary test when you can, and
+Run `go test -race -tags "nosqlite purego_utp" ./internal/...`. For a suspected bug, prove it with a small temporary test when you can, and
 remove the test afterwards.
 
 Report each problem with file and line, what goes wrong and in which situation, worst first. Say what you confirmed by

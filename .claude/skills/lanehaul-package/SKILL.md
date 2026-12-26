@@ -5,7 +5,7 @@ description: Build Lanehaul programs or installers on this computer (.deb, .rpm,
 
 # Build Lanehaul
 
-Run in `go/`. Results go to `dist/`.
+Results go to `dist/`.
 
 - Just the program: `scripts/build.sh linux|windows|darwin amd64|arm64 [version]`. Works for every system from any system.
 - Installers: `scripts/package.sh linux|windows|darwin 1.2.3`
