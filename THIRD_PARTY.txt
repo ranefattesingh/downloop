@@ -1,4 +1,4 @@
-Lanehaul contains the following software, used under these licences.
+Downloop contains the following software, used under these licences.
 
 
 ======== github.com/alecthomas/atomic v0.1.0-alpha2 ========

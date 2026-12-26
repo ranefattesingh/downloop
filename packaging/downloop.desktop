@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Downloop
+GenericName=Download Manager
+Comment=The all-in-one download manager for files, video, playlists and torrents
+Exec=downloop %U
+Icon=downloop
+Terminal=false
+MimeType=x-scheme-handler/magnet;application/x-bittorrent;
+Categories=Network;FileTransfer;
+Keywords=download;queue;resume;downloop;
+StartupWMClass=downloop

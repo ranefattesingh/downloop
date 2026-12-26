@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"lanehaul/internal/sys"
+	"downloop/internal/sys"
 )
 
 func TestMediaLink(t *testing.T) {

@@ -128,12 +128,12 @@ class App:
         self.home.mkdir()
         base = {"folder": str(Path(tmp, "dl")), "proxyMode": "none", "notify": False, "clipboard": False, "port": self.api, **settings}
         (self.home / "state.json").write_text(json.dumps({"settings": base}))
-        exe = os.environ.get("LANEHAUL_SERVER_BIN")
+        exe = os.environ.get("DOWNLOOP_SERVER_BIN")
         if not exe:
-            exe = str(Path(tmp, "lanehaul-server"))
-            subprocess.run(["go", "build", "-tags", "production server", "-o", exe, "./cmd/lanehaul"], cwd=ROOT, check=True, env={**os.environ, "CGO_ENABLED": "0"})
+            exe = str(Path(tmp, "downloop-server"))
+            subprocess.run(["go", "build", "-tags", "production server", "-o", exe, "./cmd/downloop"], cwd=ROOT, check=True, env={**os.environ, "CGO_ENABLED": "0"})
         self.exe = exe
-        self.env = {**os.environ, "LANEHAUL_HOME": str(self.home), "WAILS_SERVER_PORT": str(self.ui), "WAILS_SERVER_HOST": "127.0.0.1",
+        self.env = {**os.environ, "DOWNLOOP_HOME": str(self.home), "WAILS_SERVER_PORT": str(self.ui), "WAILS_SERVER_HOST": "127.0.0.1",
                     "PATH": f"{ROOT / 'e2e/fake'}{os.pathsep}{os.environ['PATH']}", "WAYLAND_DISPLAY": "test", "TEST_CLIPBOARD": str(self.home / "clip")}
         (self.home / "clip").write_bytes(b"already there\0")
         self.proc = subprocess.Popen([exe], env=self.env, stdout=subprocess.DEVNULL)

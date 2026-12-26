@@ -53,7 +53,7 @@
 
   async function press(b, message) {
     const label = b.textContent;
-    let said = "Sent to Lanehaul";
+    let said = "Sent to Downloop";
     try {
       const { error } = await api.runtime.sendMessage({ url: location.href, referer: location.href, ...message });
       if (error) said = error;
@@ -70,7 +70,7 @@
     const key = JSON.stringify(list);
     if (key !== shownFor) {
       shownFor = key;
-      row.replaceChildren(...list.map(([label, message]) => button(label, (b) => press(b, message), "Download with Lanehaul")),
+      row.replaceChildren(...list.map(([label, message]) => button(label, (b) => press(b, message), "Download with Downloop")),
         button("×", () => { closed = location.href; look(); }, "Hide on this page"));
     }
     if (!box.isConnected) document.documentElement.append(box);

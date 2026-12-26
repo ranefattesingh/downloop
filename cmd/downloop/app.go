@@ -15,9 +15,9 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
-	"lanehaul/internal/api"
-	"lanehaul/internal/engine"
-	"lanehaul/internal/sys"
+	"downloop/internal/api"
+	"downloop/internal/engine"
+	"downloop/internal/sys"
 )
 
 // Request is something the window should do: open a dialog for a link, or offer to turn off the computer.
@@ -101,12 +101,16 @@ func (a *App) SaveSettings(s engine.Settings) error {
 	was := a.m.Settings().Autostart
 	a.m.Configure(func(c *engine.Settings) { *c = s })
 	if s.Autostart != was {
-		if s.Autostart {
-			return a.app.Autostart.EnableWithOptions(application.AutostartOptions{Identifier: "lanehaul", Arguments: []string{"-hidden"}})
-		}
-		return a.app.Autostart.Disable()
+		return a.autostart(s.Autostart)
 	}
 	return nil
+}
+
+func (a *App) autostart(on bool) error {
+	if !on {
+		return a.app.Autostart.Disable()
+	}
+	return a.app.Autostart.EnableWithOptions(application.AutostartOptions{Identifier: "downloop", Arguments: []string{"-hidden"}})
 }
 
 func (a *App) SetLimitOn(on bool) { a.m.Configure(func(s *engine.Settings) { s.LimitOn = on }) }
@@ -534,7 +538,7 @@ func (a *App) event(e engine.Event) {
 		}
 		body += "\n" + e.Download.Error
 	}
-	_ = a.notes.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("lanehaul-%d", e.Download.ID), Title: head, Body: body})
+	_ = a.notes.SendNotification(notifications.NotificationOptions{ID: fmt.Sprintf("downloop-%d", e.Download.ID), Title: head, Body: body})
 }
 
 func (a *App) ping() map[string]any {
@@ -544,10 +548,10 @@ func (a *App) ping() map[string]any {
 		exts = append(exts, strings.Fields(strings.ToLower(c.Exts))...)
 	}
 	exts = append(exts, "torrent")
-	return map[string]any{"app": "Lanehaul", "version": version, "exts": exts, "min_kb": s.CaptureMinKB}
+	return map[string]any{"app": "Downloop", "version": version, "exts": exts, "min_kb": s.CaptureMinKB}
 }
 
-// request handles the browser extension and a second `lanehaul` command.
+// request handles the browser extension and a second `downloop` command.
 func (a *App) request(action string, p api.Payload) (err error) {
 	switch action {
 	case "add", "media":

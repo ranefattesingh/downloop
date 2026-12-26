@@ -15,10 +15,10 @@ elif "-J" in args:
         {"format_id": "18", "ext": "mp4", "height": 360, "vcodec": "h264", "acodec": "aac", "tbr": 500}]}))
 else:
     out = Path(value("-P"), value("-o").replace("%(title).180B", "One lesson").replace("%(ext)s", "mp4").replace("%%", "%"))
-    print('LANE {"got":500,"total":1000,"about":0,"speed":100}', flush=True)
+    print('LOOP {"got":500,"total":1000,"about":0,"speed":100}', flush=True)
     time.sleep(0.2)
     out.write_text(json.dumps({"link": link, "format": value("-f")}))
     if "--write-subs" in args:
         for code in value("--sub-langs").split(","):
             out.with_suffix(f".{code}.srt").write_text("1\n00:00:00,000 --> 00:00:02,000\nHello\n")
-    print("LANEFILE", out)
+    print("LOOPFILE", out)

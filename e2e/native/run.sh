@@ -3,10 +3,10 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); out=${1:-$(mktemp -d)}; mkdir -p "$out"; out=$(cd "$out" && pwd)
 app=$(mktemp -d); trap 'rm -rf "$app"' EXIT
-cp "$("$here/../../scripts/build.sh" linux amd64 | sed "s|^|$here/../../|")" "$app/lanehaul"; cp "$here/try.sh" "$app/"
+cp "$("$here/../../scripts/build.sh" linux amd64 | sed "s|^|$here/../../|")" "$app/downloop"; cp "$here/try.sh" "$app/"
 one() {
-  docker build -q -t "lanehaul-test-$1" - >/dev/null <<<"$2"
-  timeout 90 docker run --rm -v "$app:/app:ro,z" -v "$out:/out:z" "lanehaul-test-$1" /app/try.sh "$1"
+  docker build -q -t "downloop-test-$1" - >/dev/null <<<"$2"
+  timeout 90 docker run --rm -v "$app:/app:ro,z" -v "$out:/out:z" "downloop-test-$1" /app/try.sh "$1"
 }
 one ubuntu 'FROM ubuntu:24.04
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends libwebkitgtk-6.0-4 xvfb dbus imagemagick fonts-dejavu-core' & a=$!

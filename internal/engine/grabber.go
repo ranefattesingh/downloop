@@ -77,7 +77,7 @@ func parseRobots(text string) robots {
 			}
 		}
 	}
-	if r, ok := groups["lanehaul"]; ok {
+	if r, ok := groups["downloop"]; ok {
 		return r
 	}
 	return groups["*"]

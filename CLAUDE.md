@@ -1,4 +1,4 @@
-# Lanehaul
+# Downloop
 
 A segmented download manager for Windows, macOS and Linux, written in Go with a Wails v3 window.
 Licence: GPL-3.0-or-later; new dependencies must be compatible, then run `scripts/notices.sh`.
@@ -8,8 +8,8 @@ Licence: GPL-3.0-or-later; new dependencies must be compatible, then run `script
 - `internal/engine`: no user interface. `task.go` one segmented download, `manager.go` list, queues, scheduler and
   storage, `net.go` and `ftp.go` protocols, `media.go` yt-dlp, `subtitles.go` its subtitles, `torrent.go` torrents, `playlist.go` video links and playlists, `grabber.go` site files, `naming.go` file names.
 - `internal/sys`: everything that differs per system. Put such code here, not behind `runtime.GOOS` checks elsewhere.
-- `internal/api`: loopback address for the browser extension and a second `lanehaul` launch.
-- `cmd/lanehaul`: the program. `app.go` holds the methods the page can call; `frontend/` is plain HTML, CSS and JS with no build step.
+- `internal/api`: loopback address for the browser extension and a second `downloop` launch.
+- `cmd/downloop`: the program. `app.go` holds the methods the page can call; `frontend/` is plain HTML, CSS and JS with no build step.
 - `extension/`: browser extension, embedded in the program.
 - `e2e/`: tests with real Firefox and with the real window in containers. `e2e/fake` stands in for yt-dlp, ffmpeg and the clipboard.
 
@@ -39,4 +39,5 @@ Licence: GPL-3.0-or-later; new dependencies must be compatible, then run `script
 - Every yt-dlp call for one video needs `onlyOne`, or a link into a playlist downloads all of it.
 - A torrent writes into files that exist: `placeTorrent` must choose a free name, and `dropTorrent` may delete only the torrent's own files.
 - Tests keep torrents off the public network with `swarmSetup`.
+- Up to version 1.0 the program was called Lanehaul. `legacy.go`, `oldHeader`, `replaces` in `nfpm.yaml` and `windows.nsi` look after its users.
 - Keep the design our own: no artwork, icons or wording from other download managers.

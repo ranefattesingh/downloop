@@ -53,7 +53,7 @@ func DownloadDir() string {
 
 // MarkDownloaded sets the quarantine flag, so Gatekeeper checks programs before their first run.
 func MarkDownloaded(path, _ string) {
-	flag := fmt.Sprintf("0081;%x;Lanehaul;", time.Now().Unix())
+	flag := fmt.Sprintf("0081;%x;Downloop;", time.Now().Unix())
 	_ = unix.Setxattr(path, "com.apple.quarantine", []byte(flag), 0)
 }
 
@@ -66,3 +66,10 @@ func power(off bool) *exec.Cmd {
 
 func reveal(path string) *exec.Cmd { return exec.Command("open", "-R", path) }
 func open(path string) *exec.Cmd   { return exec.Command("open", path) }
+
+// ForgetAutostart removes the entry that starts a program of that name with the computer.
+func ForgetAutostart(name string) {
+	if home, err := os.UserHomeDir(); err == nil {
+		_ = os.Remove(filepath.Join(home, "Library", "LaunchAgents", name+".plist"))
+	}
+}

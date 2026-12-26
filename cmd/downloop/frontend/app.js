@@ -255,15 +255,31 @@ function rowMenu() {
   ];
 }
 
+// The menu closes itself. A popover="auto" takes letting go of the right button for a click outside, and closes at once.
+let menuFrom = null;
+function closeMenu() {
+  const menu = $("menu");
+  if (!menu.matches(":popover-open")) return;
+  const inside = menu.contains(document.activeElement);
+  menu.hidePopover();
+  if (inside) menuFrom?.focus();
+}
+addEventListener("pointerdown", (e) => { if (!$("menu").contains(e.target)) closeMenu(); }, true);
+addEventListener("resize", closeMenu);
+addEventListener("blur", closeMenu);
+
 function openMenu(items, x, y) {
   const menu = $("menu");
-  menu.replaceChildren(...items.map((it) => it ? h("button", { role: "menuitem", disabled: it[2] === false, onclick: () => { menu.hidePopover(); it[1](); } }, it[0]) : h("hr")));
+  closeMenu();
+  menuFrom = document.activeElement;
+  menu.replaceChildren(...items.map((it) => it ? h("button", { role: "menuitem", disabled: it[2] === false, onclick: () => { closeMenu(); it[1](); } }, it[0]) : h("hr")));
   menu.showPopover();
   menu.style.left = `${Math.min(x, innerWidth - menu.offsetWidth - 8)}px`;
   menu.style.top = `${Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8))}px`;
   menu.querySelector("button:enabled")?.focus();
 }
 $("menu").onkeydown = (e) => {
+  if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); return closeMenu(); }
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
   e.preventDefault();
   const all = [...$("menu").querySelectorAll("button:enabled")];
@@ -445,6 +461,7 @@ function dialog(title, width, ...body) {
   const el = h("dialog", { "aria-labelledby": id, style: `--w:${width}px` }, h("h1", { id }, title), ...body);
   el.onclose = () => { el.gone = true; el.after?.(); el.remove(); nextRequest(); };
   document.body.append(el);
+  closeMenu();
   el.showModal();
   return el;
 }
@@ -478,7 +495,7 @@ function folderLine(edit) {
   }));
 }
 function message(textValue) {
-  const el = dialog("Lanehaul", 420, h("p", {}, textValue), h("div", { className: "end" }, btn("OK", () => el.close(), "primary")));
+  const el = dialog("Downloop", 420, h("p", {}, textValue), h("div", { className: "end" }, btn("OK", () => el.close(), "primary")));
 }
 
 function addDialog({ url = "", filename = "", referer = "", cookies = "", agent = "" }) {
@@ -833,11 +850,11 @@ function removeDialog() {
     }, "danger")));
 }
 
-const FINISH = [["none", "Do nothing"], ["quit", "Close Lanehaul"], ["suspend", "Suspend the computer"], ["shutdown", "Turn off the computer"], ["command", "Run a command"]];
+const FINISH = [["none", "Do nothing"], ["quit", "Close Downloop"], ["suspend", "Suspend the computer"], ["shutdown", "Turn off the computer"], ["command", "Run a command"]];
 function queueDialog() {
   const all = structuredClone(state.queues).map((q) => ({ ...q, was: q.name }));
   let at = Math.max(0, all.findIndex((q) => `queue:${q.name}` === view));
-  const names = h("nav"), form = h("div"), status = h("p", { className: "muted", role: "status" }, "Schedules run while Lanehaul is open, including in the tray.");
+  const names = h("nav"), form = h("div"), status = h("p", { className: "muted", role: "status" }, "Schedules run while Downloop is open, including in the tray.");
   const draw = () => {
     const q = all[at];
     names.replaceChildren(...all.map((x, i) => { const b = btn(x.name || "Unnamed", () => { at = i; draw(); }); b.setAttribute("aria-current", i === at); return b; }),
@@ -897,7 +914,7 @@ async function settingsDialog(open = "General") {
       box("resumeOnStart", "Continue unfinished downloads at start"), box("autostart", "Start with the computer, in the tray"), ["Virus scan command", scan]),
     Connection: section(["Connections per download", conns], ["Tries after an error", tries], ["Time out after, seconds", wait], ["Speed limit when on, KB/s", limit], ["Proxy", proxy], ["", proxyUrl], ["Identify as", agent]),
     Folders: h("div", {}, section(["Main folder", folderLine(folder)], box("categoryFolders", "Sort files into category folders")), cats),
-    Torrents: section(wide("Torrents are new in Lanehaul. Others who download the same torrent can see your internet address, and get parts from you while you download."),
+    Torrents: section(wide("Torrents are new in Downloop. Others who download the same torrent can see your internet address, and get parts from you while you download."),
       box("share", "Keep sharing after a download has finished"), ["Stop sharing at ratio", ratio], ["Upload limit, KB/s", upload]),
     "Site logins": h("div", {}, wide("Used automatically for the site and its subdomains. Stored unencrypted in a file only your account can read."), logins),
     Browser: section(wide("Load the extension folder in your browser, then paste the pairing code in the page that opens. The README has the steps for each browser."),
@@ -909,7 +926,7 @@ async function settingsDialog(open = "General") {
   bar.append(...Object.keys(pages).map((k) => h("button", { type: "button", role: "tab", onclick: () => show(k) }, k)));
   bar.onkeydown = (e) => { const to = { ArrowRight: "nextSibling", ArrowLeft: "previousSibling" }[e.key]; if (to) { e.target[to]?.focus(); e.target[to]?.click(); } };
   const el = dialog("Settings", 680, bar, ...Object.entries(pages).map(([k, p]) => h("div", { role: "tabpanel", "aria-label": k }, p)), status,
-    h("div", { className: "end" }, h("span", { className: "muted push" }, `Lanehaul ${state.version}`), btn("Cancel", () => el.close()), btn("Save", async () => {
+    h("div", { className: "end" }, h("span", { className: "muted push" }, `Downloop ${state.version}`), btn("Cancel", () => el.close()), btn("Save", async () => {
       const kb = (Number(limit.value) || 0) * 1000;
       const next = { ...s, theme: theme.value, scanCommand: scan.value.trim(), connections: Number(conns.value), maxRetries: Number(tries.value), timeout: Number(wait.value), limit: kb, limitOn: s.limitOn && kb > 0,
         proxyMode: proxy.value, proxyUrl: proxyUrl.value.trim(), userAgent: agent.value.trim(), folder: folder.value.trim(), categories: cats.read(), logins: logins.read(), port: Number(port.value), captureMinKb: Number(min.value), shareRatio: Number(ratio.value) || 1, uploadLimit: (Number(upload.value) || 0) * 1000,
@@ -921,7 +938,7 @@ async function settingsDialog(open = "General") {
 
 function countdown(what) {
   let left = 60;
-  const line = h("p", { role: "status" }), says = { quit: "Lanehaul will close", suspend: "The computer will be suspended", shutdown: "The computer will turn off" }[what];
+  const line = h("p", { role: "status" }), says = { quit: "Downloop will close", suspend: "The computer will be suspended", shutdown: "The computer will turn off" }[what];
   const go = () => { el.close(); call("Finish", what).catch((e) => message(why(e))); };
   const step = () => { line.textContent = `${says} in ${left} seconds.`; if (left-- <= 0) go(); };
   const el = dialog("Queue finished", 400, line, h("div", { className: "end" }, btn("Do it now", go), btn("Cancel", () => el.close(), "primary")));

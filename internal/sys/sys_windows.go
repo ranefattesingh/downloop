@@ -99,3 +99,11 @@ func reveal(path string) *exec.Cmd {
 func open(path string) *exec.Cmd {
 	return exec.Command("rundll32", "url.dll,FileProtocolHandler", path)
 }
+
+// ForgetAutostart removes the entry that starts a program of that name with the computer.
+func ForgetAutostart(name string) {
+	if k, err := registry.OpenKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Run`, registry.SET_VALUE); err == nil {
+		_ = k.DeleteValue(name)
+		k.Close()
+	}
+}

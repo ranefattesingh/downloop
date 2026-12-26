@@ -47,11 +47,11 @@ jobs:
         run: |
           v=${VERSION#v}
           case ${{ matrix.target }} in
-            linux) sudo apt-get update -qq; sudo apt-get install -y ./dist/lanehaul-$v-linux-amd64.deb; lanehaul -version | grep "$v" ;;
-            windows) "./dist/lanehaul-$v-windows-amd64-setup.exe" //S; "$LOCALAPPDATA/Programs/Lanehaul/lanehaul.exe" -version | grep "$v" ;;
+            linux) sudo apt-get update -qq; sudo apt-get install -y ./dist/downloop-$v-linux-amd64.deb; downloop -version | grep "$v" ;;
+            windows) "./dist/downloop-$v-windows-amd64-setup.exe" //S; "$LOCALAPPDATA/Programs/Downloop/downloop.exe" -version | grep "$v" ;;
           esac
       - uses: actions/upload-artifact@v7
-        with: { name: "lanehaul-${{ matrix.target }}", path: dist, if-no-files-found: error }
+        with: { name: "downloop-${{ matrix.target }}", path: dist, if-no-files-found: error }
 
   mac-package:
     runs-on: macos-latest
@@ -66,9 +66,9 @@ jobs:
       - name: Open it and run it
         run: |
           hdiutil attach -quiet dist/*.dmg
-          /Volumes/Lanehaul/Lanehaul.app/Contents/MacOS/lanehaul -version | grep "${VERSION#v}"
+          /Volumes/Downloop/Downloop.app/Contents/MacOS/downloop -version | grep "${VERSION#v}"
       - uses: actions/upload-artifact@v7
-        with: { name: lanehaul-darwin, path: dist, if-no-files-found: error }
+        with: { name: downloop-darwin, path: dist, if-no-files-found: error }
 
   release:
     if: github.ref_type == 'tag'
@@ -78,14 +78,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { path: files, pattern: "lanehaul-{linux,windows}", merge-multiple: true }
+        with: { path: files, pattern: "downloop-{linux,windows}", merge-multiple: true }
       - name: Publish
         env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
         run: |
-          (cd extension && zip -qr "../files/lanehaul-${TAG#v}-browser-extension.zip" . -x embed.go && zip -qj "../files/lanehaul-${TAG#v}-browser-extension.zip" ../LICENSE)
+          (cd extension && zip -qr "../files/downloop-${TAG#v}-browser-extension.zip" . -x embed.go && zip -qj "../files/downloop-${TAG#v}-browser-extension.zip" ../LICENSE)
           (cd files && sha256sum * > SHA256SUMS)
           pre=(); [[ $TAG == *-* ]] && pre=(--prerelease)
-          gh release create "$TAG" files/* --title "Lanehaul ${TAG#v}" --generate-notes "${pre[@]}"
+          gh release create "$TAG" files/* --title "Downloop ${TAG#v}" --generate-notes "${pre[@]}"
 
   mac-release:
     if: github.ref_type == 'tag'
@@ -94,7 +94,7 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v8
-        with: { name: lanehaul-darwin, path: files }
+        with: { name: downloop-darwin, path: files }
       - name: Add it to the release
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", TAG: "${{ github.ref_name }}" }
         run: |

@@ -1,7 +1,7 @@
 // Works as a Chromium service worker and as a Firefox event page.
 const api = globalThis.browser ?? chrome;
 const DEFAULTS = { token: "", port: 47615, catch: true, skipSites: [] };
-const posted = new Map(); // address -> time; downloads made by a form cannot be repeated by Lanehaul
+const posted = new Map(); // address -> time; downloads made by a form cannot be repeated by Downloop
 
 const settings = () => api.storage.local.get(DEFAULTS);
 
@@ -10,7 +10,7 @@ async function call(action, payload) {
   if (!token) throw new Error("Not paired yet");
   const answer = await fetch(`http://127.0.0.1:${port}/v1/${action}`, {
     method: payload ? "POST" : "GET",
-    headers: { "X-Lanehaul-Token": token, "Content-Type": "application/json" },
+    headers: { "X-Downloop-Token": token, "Content-Type": "application/json" },
     body: payload && JSON.stringify(payload),
     signal: AbortSignal.timeout(4000),
   });
@@ -51,7 +51,7 @@ api.downloads.onCreated.addListener(async (item) => {
   if (!conf.catch || !conf.token || posted.has(url) || posted.has(item.url)) return;
   if (conf.skipSites.includes(hostOf(page)) || conf.skipSites.includes(hostOf(url))) return;
   try {
-    const app = await call("ping"); // when Lanehaul is closed the browser keeps the download
+    const app = await call("ping"); // when Downloop is closed the browser keeps the download
     const name = (item.filename || "").split(/[\\/]/).pop() || decodeURIComponent(new URL(url).pathname.split("/").pop());
     const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
     const size = item.totalBytes > 0 ? item.totalBytes : item.fileSize;
@@ -109,9 +109,9 @@ api.tabs.onRemoved.addListener((id) => api.storage.session.remove(mediaKey(id)))
 // --- menus --------------------------------------------------------------------------------------
 api.runtime.onInstalled.addListener(({ reason }) => {
   api.contextMenus.removeAll(() => {
-    api.contextMenus.create({ id: "link", title: "Download with Lanehaul", contexts: ["link", "image", "video", "audio"] });
-    api.contextMenus.create({ id: "all", title: "Download all links with Lanehaul…", contexts: ["page", "selection"] });
-    api.contextMenus.create({ id: "page", title: "Find video on this page with Lanehaul…", contexts: ["page", "video"] });
+    api.contextMenus.create({ id: "link", title: "Download with Downloop", contexts: ["link", "image", "video", "audio"] });
+    api.contextMenus.create({ id: "all", title: "Download all links with Downloop…", contexts: ["page", "selection"] });
+    api.contextMenus.create({ id: "page", title: "Find video on this page with Downloop…", contexts: ["page", "video"] });
   });
   if (reason === "install") api.runtime.openOptionsPage();
 });
@@ -149,6 +149,6 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
     all: () => allLinks(msg.tab),
     show: () => call("show", {}),
   }[msg.do];
-  run().then((value) => reply({ value }), (e) => reply({ error: e.name === "Error" ? e.message : "Lanehaul is not running" }));
+  run().then((value) => reply({ value }), (e) => reply({ error: e.name === "Error" ? e.message : "Downloop is not running" }));
   return true;
 });
